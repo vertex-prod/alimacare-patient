@@ -100,7 +100,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
 
   if (loading) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
+      <main className="min-h-dvh flex items-center justify-center">
         <div className="text-center">
           <Hourglass className="w-12 h-12 text-medical-blue mx-auto mb-4 animate-spin" />
           <p className="text-gray-600">Loading patient status…</p>
@@ -111,7 +111,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
 
   if (notFound) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-4">
+      <main className="min-h-dvh flex items-center justify-center px-4">
         <Card className="p-6 text-center">
           <p className="text-red-600">Patient not found.</p>
           <Button onClick={() => router.push("/patient")} className="mt-4">
@@ -124,7 +124,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
 
   if (!patient) {
     return (
-      <main className="min-h-screen flex items-center justify-center px-4">
+      <main className="min-h-dvh flex items-center justify-center px-4">
         <Card className="p-6 text-center">
           <p className="text-red-600">
             {error ?? "We could not load this patient record."}
@@ -152,7 +152,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
         : "—";
 
   return (
-    <main className="min-h-screen flex items-center justify-center px-4 py-12">
+    <main className="min-h-dvh flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg space-y-6">
         <Card className="p-6">
           <div className="text-center mb-6">

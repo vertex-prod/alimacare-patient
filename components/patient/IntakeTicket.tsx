@@ -145,7 +145,7 @@ export function IntakeTicket({
         : "—";
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f3f7fc] px-4 py-8 sm:px-6 lg:py-12">
+    <main className="relative min-h-dvh overflow-hidden bg-[#f3f7fc] px-4 py-8 sm:px-6 lg:py-12">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"

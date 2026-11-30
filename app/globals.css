@@ -56,7 +56,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
+  overflow-x: hidden;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
@@ -216,4 +221,18 @@ input:focus, select:focus, textarea:focus {
 
 .waiting-progress {
   animation: waiting-progress 2.4s ease-in-out infinite;
+}
+
+/* Mobile: 16px inputs stop iOS Safari zooming on focus */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .table th,
+  .table td {
+    padding: 0.5rem 0.75rem;
+  }
 }

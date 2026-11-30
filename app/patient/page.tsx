@@ -712,7 +712,7 @@ export default function RegistrationPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#f3f7fc] px-4 py-8 sm:px-6 lg:px-8">
+    <main className="relative min-h-dvh overflow-hidden bg-[#f3f7fc] px-4 py-8 sm:px-6 lg:px-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"

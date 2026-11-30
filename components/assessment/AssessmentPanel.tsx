@@ -216,7 +216,7 @@ export function AssessmentPanel({ assessment: a, audit, role, doctors, busy, err
               value={flagNote}
               onChange={(e) => setFlagNote(e.target.value)}
               maxLength={500}
-              className="mt-1 block w-72 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+              className="mt-1 block w-full sm:w-72 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
             />
           </label>
           <Button
@@ -254,7 +254,7 @@ export function AssessmentPanel({ assessment: a, audit, role, doctors, busy, err
                   value={classNote}
                   onChange={(e) => setClassNote(e.target.value)}
                   maxLength={500}
-                  className="mt-1 block w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                  className="mt-1 block w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
                 />
               </label>
               <Button
@@ -306,7 +306,7 @@ export function AssessmentPanel({ assessment: a, audit, role, doctors, busy, err
                   <select
                     value={doctorId}
                     onChange={(e) => setDoctorId(e.target.value)}
-                    className="mt-1 block max-w-sm rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                    className="mt-1 block w-full max-w-sm rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
                   >
                     <option value="">Select doctor…</option>
                     <optgroup label={a.effective.department ?? "Department"}>
