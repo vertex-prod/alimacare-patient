@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Clock3,
   Hash,
-  Hourglass,
   MapPin,
   RefreshCw,
   Users,
@@ -171,19 +170,19 @@ export function IntakeTicket({
           <div className="p-5 sm:p-8">
             <div className="relative overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
               <div>
-                <div className="p-6">
+                <div className="px-6 py-7 text-center">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
                     Your ticket
                   </p>
                   <p className="mt-1 font-mono text-5xl font-black tracking-tight text-medical-blue-dark sm:text-6xl">
                     {ticketNumber}
                   </p>
-                  <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-gray-600">
+                  <p className="mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-gray-600">
                     <MapPin className="h-4 w-4 text-medical-blue" />
                     {departmentLabel(department)}
                   </p>
 
-                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     <StatusBadge status={live.status} />
                     {!isEmergency && (
                       <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
@@ -197,7 +196,6 @@ export function IntakeTicket({
                     )}
                   </div>
                 </div>
-
               </div>
             </div>
 
@@ -212,7 +210,7 @@ export function IntakeTicket({
               </div>
             )}
 
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-5 grid grid-cols-3 gap-3">
               <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4 text-center">
                 <Hash className="mx-auto h-4 w-4 text-medical-blue" />
                 <p className="mt-1 text-xs font-medium uppercase tracking-wide text-gray-400">
@@ -242,15 +240,6 @@ export function IntakeTicket({
                     : "—"}
                 </p>
               </div>
-              <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4 text-center">
-                <Hourglass className="mx-auto h-4 w-4 text-gray-500" />
-                <p className="mt-1 text-xs font-medium uppercase tracking-wide text-gray-400">
-                  Patient ID
-                </p>
-                <p className="mt-0.5 break-all font-mono text-xs font-bold text-gray-900">
-                  {live.patientId}
-                </p>
-              </div>
             </div>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -263,6 +252,9 @@ export function IntakeTicket({
                 </p>
                 <p className="mt-0.5 text-xs text-gray-500">
                   {VISIT_PURPOSE_LABELS[purpose]}
+                </p>
+                <p className="mt-2 font-mono text-xs font-semibold text-gray-500">
+                  ID: {live.patientId}
                 </p>
               </div>
               <div className="rounded-2xl border border-gray-100 bg-white p-4">
@@ -280,10 +272,10 @@ export function IntakeTicket({
               </div>
             </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-2">
               <Link
                 href={`/patient/${encodeURIComponent(patient.id)}`}
-                className="group inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-medical-blue px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-medical-blue/20 transition hover:bg-medical-blue-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
+                className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-medical-blue px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-medical-blue/20 transition hover:bg-medical-blue-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
               >
                 Open live status
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
