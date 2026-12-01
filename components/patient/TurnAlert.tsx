@@ -18,6 +18,70 @@ function getAudioCtor(): AudioCtor | undefined {
   );
 }
 
+const TERMINAL: AppointmentStatus[] = [
+  "COMPLETED",
+  "CANCELLED",
+  "NO_SHOW",
+  "ARCHIVED",
+];
+
+function urlBase64ToUint8Array(base64: string) {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+
+/** Background alerts (work even when the site is closed). Returns success. */
+async function enablePush(patientRef: string): Promise<boolean> {
+  const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  if (
+    !key ||
+    typeof window === "undefined" ||
+    !("serviceWorker" in navigator) ||
+    !("PushManager" in window) ||
+    !("Notification" in window)
+  ) {
+    return false;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted") return false;
+
+    const registration = await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+
+    const subscription =
+      (await registration.pushManager.getSubscription()) ??
+      (await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(key),
+      }));
+
+    const response = await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        patientId: patientRef,
+        subscription: subscription.toJSON(),
+      }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function disablePush() {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration("/sw.js");
+    const subscription = await registration?.pushManager.getSubscription();
+    await subscription?.unsubscribe();
+  } catch {
+    // Nothing to clean up.
+  }
+}
+
 function playTones(ctx: AudioContext, notes: number[], gap = 0.22) {
   const start = ctx.currentTime + 0.02;
   notes.forEach((freq, i) => {
@@ -43,9 +107,11 @@ function playTones(ctx: AudioContext, notes: number[], gap = 0.22) {
  */
 export function useTurnAlert(
   status: AppointmentStatus | undefined,
-  patientsAhead: number | undefined
+  patientsAhead: number | undefined,
+  patientRef: string | undefined
 ) {
   const [enabled, setEnabled] = useState(false);
+  const [background, setBackground] = useState(false);
   const [alert, setAlert] = useState<Alert>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const prev = useRef<{
@@ -137,10 +203,35 @@ export function useTurnAlert(
 
   useEffect(() => stopRepeat, [stopRepeat]);
 
+  // The visit is finished: end background alerts automatically.
+  useEffect(() => {
+    if (status && TERMINAL.includes(status)) {
+      void disablePush();
+      queueMicrotask(() => setBackground(false));
+    }
+  }, [status]);
+
+  // Re-attach after a refresh if the patient already allowed notifications.
+  useEffect(() => {
+    if (
+      !patientRef ||
+      typeof Notification === "undefined" ||
+      Notification.permission !== "granted" ||
+      localStorage.getItem(STORAGE_KEY) !== patientRef ||
+      (status && TERMINAL.includes(status))
+    ) {
+      return;
+    }
+    void enablePush(patientRef).then((ok) => setBackground(ok));
+  }, [patientRef, status]);
+
   const toggle = () => {
     if (enabled) {
       stopRepeat();
       sessionStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+      void disablePush();
+      setBackground(false);
       setEnabled(false);
       return;
     }
@@ -148,6 +239,13 @@ export function useTurnAlert(
     if (ctx) playTones(ctx, [659, 880]); // confirmation chime
     sessionStorage.setItem(STORAGE_KEY, "1");
     setEnabled(true);
+
+    if (patientRef) {
+      void enablePush(patientRef).then((ok) => {
+        setBackground(ok);
+        if (ok) localStorage.setItem(STORAGE_KEY, patientRef);
+      });
+    }
   };
 
   const dismiss = () => {
@@ -155,11 +253,12 @@ export function useTurnAlert(
     setAlert(null);
   };
 
-  return { enabled, toggle, alert, dismiss };
+  return { enabled, background, toggle, alert, dismiss };
 }
 
 export function TurnAlertBanner({
   enabled,
+  background,
   toggle,
   alert,
   dismiss,
@@ -207,6 +306,13 @@ export function TurnAlertBanner({
         )}
         {enabled ? "Sound alerts on" : "Turn on sound alerts"}
       </button>
+      {enabled && (
+        <p className="text-center text-xs text-gray-400">
+          {background
+            ? "You will also be notified even if you leave this page. Alerts stop automatically when your visit is complete."
+            : "Keep this page open to hear alerts. Allow notifications to be alerted when you leave the page."}
+        </p>
+      )}
     </div>
   );
 }

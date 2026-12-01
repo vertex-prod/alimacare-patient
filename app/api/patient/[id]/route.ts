@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { notifyQueueChanges } from "@/lib/push";
 import {
   archivePatient,
   getPatientById,
@@ -66,6 +67,7 @@ export async function PATCH(request: Request, { params }: RouteParams) {
     } else if (patch.details) {
       await updatePatientDetails(auth.staff.db, id, patch.details);
     }
+    after(() => notifyQueueChanges());
 
     const patient = await getPatientById(id);
     if (!patient) {
@@ -88,6 +90,7 @@ export async function DELETE(_request: Request, { params }: RouteParams) {
     const { id: rawId } = await params;
     const id = parseUuid(rawId, "patient");
     await archivePatient(auth.staff.db, id, "ARCHIVED");
+    after(() => notifyQueueChanges());
 
     return NextResponse.json({ success: true });
   } catch (error) {

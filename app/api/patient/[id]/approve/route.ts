@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { notifyQueueChanges } from "@/lib/push";
 import { approvePatient, getPatientById } from "@/lib/patient-repo";
 import { errorResponse, readJsonBody } from "@/lib/errors";
 import { parseDoctorName, parseRoom, parseUuid } from "@/lib/validation";
@@ -20,6 +21,8 @@ export async function POST(
     const assignedRoom = parseRoom(body?.assignedRoom);
 
     await approvePatient(auth.staff.db, id, assignedDoctor, assignedRoom);
+
+    after(() => notifyQueueChanges());
 
     const patient = await getPatientById(id);
     if (!patient) {

@@ -110,7 +110,7 @@ export function IntakeTicket({
     };
   }, [patient.id]);
 
-  const turnAlert = useTurnAlert(live.status, live.patientsAhead);
+  const turnAlert = useTurnAlert(live.status, live.patientsAhead, patient.id);
 
   const ticketNumber = live.queueNumber ?? patient.queueNumber ?? "—";
   const department = live.department ?? patient.department;

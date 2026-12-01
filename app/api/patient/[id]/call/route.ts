@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { notifyQueueChanges } from "@/lib/push";
 import { callPatient, getPatientById } from "@/lib/patient-repo";
 import { errorResponse } from "@/lib/errors";
 import { parseUuid } from "@/lib/validation";
@@ -21,6 +22,8 @@ export async function POST(
     }
 
     await callPatient(auth.staff.db, id);
+
+    after(() => notifyQueueChanges());
 
     const patient = await getPatientById(id);
     if (!patient) {

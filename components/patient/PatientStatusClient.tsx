@@ -99,7 +99,11 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
     };
   }, [patientId, reloadKey]);
 
-  const turnAlert = useTurnAlert(patient?.status, patient?.patientsAhead);
+  const turnAlert = useTurnAlert(
+    patient?.status,
+    patient?.patientsAhead,
+    patientId
+  );
 
   if (loading) {
     return (
