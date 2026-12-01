@@ -7,6 +7,7 @@ import { Header } from "@/components/ui/Header";
 export const staffNavItems = [
   { href: "/admin", label: "Dashboard" },
   { href: "/patient", label: "Patient Registration" },
+  { href: "/qr", label: "Registration QR" },
   { href: "/admin/login", label: "Reception Admin" },
   { href: "/doctor/login", label: "Doctor Dashboard" },
 ];
