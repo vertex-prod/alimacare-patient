@@ -66,6 +66,10 @@ export async function POST(request: Request) {
   } catch (error) {
     // Keep schema and database details out of the public response.
     console.error("Patient registration failed:", error);
+    // In development, show the real cause so setup problems are diagnosable.
+    if (process.env.NODE_ENV !== "production" && error instanceof Error) {
+      return errorResponse(new Error(`Registration failed: ${error.message}`));
+    }
     return errorResponse(new Error("Registration failed. Please try again."));
   }
 }

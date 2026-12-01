@@ -791,10 +791,6 @@ export default function RegistrationPage() {
         </aside>
 
         <section className="min-w-0 rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/60 backdrop-blur sm:p-8">
-          <div className="mb-6 lg:hidden">
-            <Brand compact />
-          </div>
-
           {step === "router" ? (
             <div>
               <div className="flex flex-wrap items-start justify-between gap-3">

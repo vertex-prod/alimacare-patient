@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -10,13 +10,10 @@ import {
   Hash,
   Hourglass,
   MapPin,
-  Printer,
   RefreshCw,
-  ShieldCheck,
   Users,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/Badge";
-import { TicketQr } from "@/components/patient/TicketQr";
 import {
   departmentLabel,
   PAYMENT_TYPE_LABELS,
@@ -35,10 +32,6 @@ const TERMINAL_STATUSES: AppointmentStatus[] = [
   "NO_SHOW",
   "ARCHIVED",
 ];
-
-const subscribeToNothing = () => () => {};
-const getOrigin = () => window.location.origin;
-const getServerOrigin = () => "";
 
 const STATUS_MESSAGES: Record<AppointmentStatus, string> = {
   PENDING_RECEPTION:
@@ -79,11 +72,6 @@ export function IntakeTicket({
     patientsAhead: patient.patientsAhead,
     estimatedWaitMinutes: patient.estimatedWaitMinutes,
   });
-  const origin = useSyncExternalStore(
-    subscribeToNothing,
-    getOrigin,
-    getServerOrigin
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -128,10 +116,6 @@ export function IntakeTicket({
   const priorityLane = live.priorityLane ?? patient.priorityLane;
   const isEmergency = purpose === "emergency";
   const isTerminal = TERMINAL_STATUSES.includes(live.status);
-  const qrValue = origin
-    ? `${origin}/patient/${encodeURIComponent(patient.id)}`
-    : "";
-
   const statusMessage =
     isEmergency && live.status === "PENDING_RECEPTION"
       ? "ER triage has been alerted. If this is life-threatening, proceed to the emergency room now."
@@ -155,18 +139,6 @@ export function IntakeTicket({
       </div>
 
       <div className="relative mx-auto w-full max-w-3xl">
-        <div className="mb-6 flex items-center justify-center">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm ring-1 ring-gray-200"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-medical-blue text-white">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
-            AlimaCare
-          </Link>
-        </div>
-
         <div className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/90 shadow-xl shadow-slate-200/60 backdrop-blur">
           <div className="relative overflow-hidden bg-gradient-to-br from-medical-blue-dark via-medical-blue to-[#3b82f6] px-6 py-8 text-white sm:px-10">
             <div
@@ -198,7 +170,7 @@ export function IntakeTicket({
 
           <div className="p-5 sm:p-8">
             <div className="relative overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-sm">
-              <div className="grid sm:grid-cols-[1.35fr_1fr]">
+              <div>
                 <div className="p-6">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">
                     Your ticket
@@ -226,12 +198,6 @@ export function IntakeTicket({
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center justify-center border-t border-dashed border-gray-200 bg-gray-50/70 p-6 sm:border-l sm:border-t-0">
-                  <TicketQr value={qrValue} size={180} />
-                  <p className="mt-3 max-w-[190px] text-center text-xs leading-5 text-gray-400">
-                    Scan at the desk to open this ticket
-                  </p>
-                </div>
               </div>
             </div>
 
@@ -322,14 +288,6 @@ export function IntakeTicket({
                 Open live status
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </Link>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-700 shadow-sm transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
-              >
-                <Printer className="h-4 w-4" />
-                Print ticket
-              </button>
               <button
                 type="button"
                 onClick={onReset}
