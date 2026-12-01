@@ -1,5 +1,6 @@
 "use client";
 
+import { TurnAlertBanner, useTurnAlert } from "@/components/patient/TurnAlert";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -108,6 +109,8 @@ export function IntakeTicket({
       if (timer) clearInterval(timer);
     };
   }, [patient.id]);
+
+  const turnAlert = useTurnAlert(live.status, live.patientsAhead);
 
   const ticketNumber = live.queueNumber ?? patient.queueNumber ?? "—";
   const department = live.department ?? patient.department;
@@ -271,6 +274,12 @@ export function IntakeTicket({
                 </p>
               </div>
             </div>
+
+            {!isTerminal && (
+              <div className="mt-5">
+                <TurnAlertBanner {...turnAlert} />
+              </div>
+            )}
 
             <div className="mt-6 flex flex-col gap-2">
               <Link

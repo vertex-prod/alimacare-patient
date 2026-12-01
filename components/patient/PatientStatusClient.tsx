@@ -1,5 +1,6 @@
 "use client";
 
+import { TurnAlertBanner, useTurnAlert } from "@/components/patient/TurnAlert";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
@@ -97,6 +98,8 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
       if (interval) clearInterval(interval);
     };
   }, [patientId, reloadKey]);
+
+  const turnAlert = useTurnAlert(patient?.status, patient?.patientsAhead);
 
   if (loading) {
     return (
@@ -252,6 +255,10 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
                   {patient.assignedRoom}
                 </p>
               </div>
+            )}
+
+            {!TERMINAL_STATUSES.includes(patient.status) && (
+              <TurnAlertBanner {...turnAlert} />
             )}
 
             {patient.status === "CALLED" && (
