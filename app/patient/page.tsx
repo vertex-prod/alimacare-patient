@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -441,6 +442,16 @@ function ageFromDob(dob: string): number | null {
   return age >= 0 ? age : null;
 }
 
+const DRAFT_KEY = "alimacare:intake-draft";
+
+interface Draft {
+  step: Step;
+  role: RespondentRole | null;
+  purpose: VisitPurpose | null;
+  form: FormState;
+  created: Patient | null;
+}
+
 export default function RegistrationPage() {
   const [step, setStep] = useState<Step>("router");
   const [role, setRole] = useState<RespondentRole | null>(null);
@@ -449,7 +460,49 @@ export default function RegistrationPage() {
   const [created, setCreated] = useState<Patient | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
   const signatureRef = useRef<SignaturePadHandle>(null);
+
+  // Restore progress after a refresh. Kept in sessionStorage (this tab only,
+  // cleared when the tab closes). The signature is intentionally not saved.
+  useEffect(() => {
+    let cancelled = false;
+
+    const restore = () => {
+      if (cancelled) return;
+      try {
+        const raw = sessionStorage.getItem(DRAFT_KEY);
+        if (raw) {
+          const draft = JSON.parse(raw) as Draft;
+          setRole(draft.role);
+          setPurpose(draft.purpose);
+          setForm({ ...INITIAL_FORM, ...draft.form });
+          setCreated(draft.created);
+          setStep(
+            draft.step === "ticket" && !draft.created ? "router" : draft.step
+          );
+        }
+      } catch {
+        sessionStorage.removeItem(DRAFT_KEY);
+      }
+      setHydrated(true);
+    };
+
+    queueMicrotask(restore);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const draft: Draft = { step, role, purpose, form, created };
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // Storage full or unavailable: the form still works, just unsaved.
+    }
+  }, [hydrated, step, role, purpose, form, created]);
 
   const computedAge = useMemo(() => ageFromDob(form.dob), [form.dob]);
   const isEmergency = purpose === "emergency";
@@ -538,6 +591,7 @@ export default function RegistrationPage() {
     setForm(INITIAL_FORM);
     setError(null);
     signatureRef.current?.clear();
+    sessionStorage.removeItem(DRAFT_KEY);
     scrollTop();
   };
 
