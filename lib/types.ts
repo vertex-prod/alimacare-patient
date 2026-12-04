@@ -19,6 +19,12 @@ export type PriorityLane =
   | "pwd"
   | "pregnant";
 
+export type PriorityVerification =
+  | "not_required"
+  | "pending"
+  | "verified"
+  | "downgraded";
+
 export type PaymentType = "cash" | "hmo" | "philhealth";
 
 export type CivilStatus =
@@ -58,6 +64,7 @@ export interface Patient {
   allergies?: string;
   hasRequestSlip?: boolean;
   priorityLane: PriorityLane;
+  priorityVerification?: PriorityVerification;
   paymentType: PaymentType;
   hmoProvider?: string;
   hmoNo?: string;
@@ -104,6 +111,7 @@ export interface CreatePatientInput {
   currentMedications?: string;
   hasRequestSlip?: boolean;
   priorityLane: PriorityLane;
+  priorityIdNumber?: string;
   paymentType: PaymentType;
   hmoProvider?: string;
   hmoNo?: string;
@@ -133,6 +141,7 @@ export interface PublicPatient {
   visitPurpose?: VisitPurpose;
   department?: string;
   priorityLane?: PriorityLane;
+  priorityVerification?: PriorityVerification;
   queueNumber?: string;
   queuePosition?: number;
   assignedRoom?: string;

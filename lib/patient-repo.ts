@@ -23,6 +23,7 @@ interface PatientRow {
   allergies: string | null;
   has_request_slip: boolean | null;
   priority_lane: Patient["priorityLane"];
+  priority_verification?: Patient["priorityVerification"];
   payment_type: Patient["paymentType"];
   hmo_provider: string | null;
   hmo_no: string | null;
@@ -65,6 +66,7 @@ function mapPatientRow(row: PatientRow): Patient {
     allergies: row.allergies ?? undefined,
     hasRequestSlip: row.has_request_slip ?? undefined,
     priorityLane: row.priority_lane,
+    priorityVerification: row.priority_verification,
     paymentType: row.payment_type,
     hmoProvider: row.hmo_provider ?? undefined,
     hmoNo: row.hmo_no ?? undefined,
@@ -127,6 +129,7 @@ export async function createPatient(
   if (input.hasRequestSlip !== undefined) {
     row.has_request_slip = input.hasRequestSlip;
   }
+  if (input.priorityIdNumber) row.priority_id_number = input.priorityIdNumber;
   if (input.hmoProvider) row.hmo_provider = input.hmoProvider;
   if (input.hmoNo) row.hmo_no = input.hmoNo;
   if (input.philhealthPin) row.philhealth_pin = input.philhealthPin;
@@ -244,6 +247,7 @@ interface TicketStatusRow {
   visit_purpose: PublicPatient["visitPurpose"] | null;
   department: string | null;
   priority_lane: PublicPatient["priorityLane"] | null;
+  priority_verification?: PublicPatient["priorityVerification"];
   queue_number: string | null;
   assigned_room: string | null;
   estimated_wait_minutes: number | null;
@@ -282,6 +286,7 @@ export async function getPatientById(
     visitPurpose: row.visit_purpose ?? undefined,
     department: row.department ?? undefined,
     priorityLane: row.priority_lane ?? undefined,
+    priorityVerification: row.priority_verification,
     queueNumber: row.queue_number ?? undefined,
     queuePosition: isBeingServed
       ? 0

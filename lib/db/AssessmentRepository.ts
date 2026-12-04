@@ -62,6 +62,9 @@ export interface AssessmentView {
     patientStatus: string;
     assignedDoctor: string | null;
     priorityLane: string;
+    priorityVerification: string;
+    priorityClaimedLane: string | null;
+    priorityIdNumber: string | null;
   };
   primarySymptoms: string[];
   secondarySymptoms: string[];
@@ -105,7 +108,7 @@ export interface AssessmentView {
 }
 
 const PATIENT_COLUMNS =
-  "patient_id, full_name, age, sex, visit_purpose, chief_complaint, allergies, symptom_duration, symptom_severity, medical_history, existing_conditions, current_medications, queue_number, status, assigned_doctor, priority_lane";
+  "patient_id, full_name, age, sex, visit_purpose, chief_complaint, allergies, symptom_duration, symptom_severity, medical_history, existing_conditions, current_medications, queue_number, status, assigned_doctor, priority_lane, priority_verification, priority_claimed_lane, priority_id_number";
 
 const VIEW_SELECT = `*, patients!inner(${PATIENT_COLUMNS}), assessment_validations(*), recommended_doctor:doctors!ai_assessments_recommended_doctor_id_fkey(id, full_name, specialty)`;
 
@@ -167,6 +170,9 @@ function mapView(row: Joined, names: Map<string, string>): AssessmentView {
       patientStatus: p.status as string,
       assignedDoctor: (p.assigned_doctor as string | null) ?? null,
       priorityLane: p.priority_lane as string,
+      priorityVerification: (p.priority_verification as string | undefined) ?? "not_required",
+      priorityClaimedLane: (p.priority_claimed_lane as string | null | undefined) ?? null,
+      priorityIdNumber: (p.priority_id_number as string | null | undefined) ?? null,
     },
     primarySymptoms: row.primary_symptoms,
     secondarySymptoms: row.secondary_symptoms,

@@ -75,6 +75,8 @@ interface FormState {
   currentMedications: string;
   hasRequestSlip: RequestSlip;
   priorityLane: PriorityLane;
+  priorityIdNumber: string;
+  priorityDeclaration: boolean;
   paymentType: PaymentType;
   hmoProvider: string;
   hmoNo: string;
@@ -108,6 +110,8 @@ const INITIAL_FORM: FormState = {
   currentMedications: "",
   hasRequestSlip: "",
   priorityLane: "regular",
+  priorityIdNumber: "",
+  priorityDeclaration: false,
   paymentType: "cash",
   hmoProvider: "",
   hmoNo: "",
@@ -200,6 +204,32 @@ const PRIORITY_OPTIONS: Array<{
     description: "Priority lane",
   },
 ];
+
+const LANE_ID_LABELS: Partial<Record<PriorityLane, string>> = {
+  senior_citizen: "Senior Citizen (OSCA) ID number",
+  pwd: "PWD ID number",
+};
+
+/** Returns why a priority lane is not available, or null when it is. */
+function priorityLaneBlock(
+  lane: PriorityLane,
+  age: number | undefined,
+  sex: Sex
+): string | null {
+  if (lane === "senior_citizen") {
+    if (age === undefined) return "Enter your date of birth first.";
+    if (age < 60) return "For patients aged 60 and above.";
+  }
+
+  if (lane === "pregnant") {
+    if (sex !== "Female") return "For female patients only.";
+    if (age !== undefined && (age < 10 || age > 60)) {
+      return "Not available for this age.";
+    }
+  }
+
+  return null;
+}
 
 const PAYMENT_OPTIONS: PaymentType[] = ["cash", "hmo", "philhealth"];
 
@@ -679,6 +709,32 @@ export default function RegistrationPage() {
         throw new Error("Guardian mobile number is required.");
       }
 
+      if (!isEmergency && form.priorityLane !== "regular") {
+        const block = priorityLaneBlock(
+          form.priorityLane,
+          computedAge ?? (form.age ? Number(form.age) : undefined),
+          form.sex
+        );
+
+        if (block) {
+          throw new Error(
+            `The selected priority lane is not available: ${block} Choose Regular or correct your details.`
+          );
+        }
+
+        if (LANE_ID_LABELS[form.priorityLane] && !form.priorityIdNumber.trim()) {
+          throw new Error(
+            `Please enter your ${LANE_ID_LABELS[form.priorityLane]}.`
+          );
+        }
+
+        if (!form.priorityDeclaration) {
+          throw new Error(
+            "Please confirm that your priority lane information is true."
+          );
+        }
+      }
+
       const signature = signatureRef.current?.toDataURL() ?? undefined;
 
       if (!isEmergency && !signature) {
@@ -749,6 +805,10 @@ export default function RegistrationPage() {
         hasRequestSlip:
           purpose === "diagnostic" ? form.hasRequestSlip === "yes" : undefined,
         priorityLane: isEmergency ? "regular" : form.priorityLane,
+        priorityIdNumber:
+          !isEmergency && form.priorityLane !== "regular"
+            ? form.priorityIdNumber.trim() || undefined
+            : undefined,
         paymentType,
         hmoProvider: form.hmoProvider.trim() || undefined,
         hmoNo: form.hmoNo.trim() || undefined,
@@ -1768,6 +1828,12 @@ export default function RegistrationPage() {
                             {PRIORITY_OPTIONS.map((option) => {
                               const selected =
                                 form.priorityLane === option.value;
+                              const block = priorityLaneBlock(
+                                option.value,
+                                computedAge ??
+                                  (form.age ? Number(form.age) : undefined),
+                                form.sex
+                              );
 
                               return (
                                 <button
@@ -1775,10 +1841,14 @@ export default function RegistrationPage() {
                                   type="button"
                                   role="radio"
                                   aria-checked={selected}
-                                  onClick={() =>
-                                    update("priorityLane", option.value)
-                                  }
-                                  className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                                  disabled={Boolean(block)}
+                                  onClick={() => {
+                                    update("priorityLane", option.value);
+                                    if (option.value === "regular") {
+                                      update("priorityDeclaration", false);
+                                    }
+                                  }}
+                                  className={`rounded-xl border px-3 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-50 ${
                                     selected
                                       ? "border-medical-blue bg-medical-blue-light/40 ring-1 ring-medical-blue"
                                       : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
@@ -1788,13 +1858,61 @@ export default function RegistrationPage() {
                                     {option.title}
                                   </span>
                                   <span className="mt-0.5 block text-[11px] leading-4 text-gray-500">
-                                    {option.description}
+                                    {block ?? option.description}
                                   </span>
                                 </button>
                               );
                             })}
                           </div>
                         </div>
+
+                        {form.priorityLane !== "regular" && (
+                          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+                            {LANE_ID_LABELS[form.priorityLane] ? (
+                              <div>
+                                <FieldLabel htmlFor="priorityIdNumber" required>
+                                  {LANE_ID_LABELS[form.priorityLane]}
+                                </FieldLabel>
+                                <input
+                                  id="priorityIdNumber"
+                                  type="text"
+                                  value={form.priorityIdNumber}
+                                  onChange={(event) =>
+                                    update("priorityIdNumber", event.target.value)
+                                  }
+                                  maxLength={60}
+                                  autoComplete="off"
+                                  className={inputClass}
+                                />
+                              </div>
+                            ) : null}
+                            <p className="text-xs leading-5 text-amber-900">
+                              Staff will check your{" "}
+                              {form.priorityLane === "pregnant"
+                                ? "prenatal record or medical certificate"
+                                : "physical ID"}{" "}
+                              at the counter. Please bring it. Without it you
+                              will be moved to the regular queue.
+                            </p>
+                            <label className="flex items-start gap-2 text-sm text-gray-800">
+                              <input
+                                type="checkbox"
+                                checked={form.priorityDeclaration}
+                                onChange={(event) =>
+                                  update(
+                                    "priorityDeclaration",
+                                    event.target.checked
+                                  )
+                                }
+                                className="mt-1 h-4 w-4 rounded border-gray-300"
+                              />
+                              <span>
+                                I confirm this priority lane information is
+                                true and I understand it will be verified.
+                              </span>
+                            </label>
+                          </div>
+                        )}
 
                         <div>
                           <FieldLabel required>Payment type</FieldLabel>

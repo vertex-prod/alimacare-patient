@@ -101,6 +101,7 @@ export function AssessmentPanel({ assessment: a, audit, role, doctors, busy, err
   const [override, setOverride] = useState(false);
   const [doctorNote, setDoctorNote] = useState("");
   const [flagNote, setFlagNote] = useState("");
+  const [priorityNote, setPriorityNote] = useState("");
 
   const canEditDecision = role === "ADMIN" || role === "RECEPTION";
   const level = a.effective.level;
@@ -208,6 +209,82 @@ export function AssessmentPanel({ assessment: a, audit, role, doctors, busy, err
             Escalate patient priority
           </Button>
         </div>
+
+        {canEditDecision && a.patient.priorityVerification !== "not_required" && (
+          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-semibold text-gray-900">Priority lane check</span>
+              <Badge
+                tone={
+                  a.patient.priorityVerification === "verified"
+                    ? "success"
+                    : a.patient.priorityVerification === "downgraded"
+                      ? "danger"
+                      : "warning"
+                }
+              >
+                {a.patient.priorityVerification === "pending"
+                  ? "Pending ID check"
+                  : a.patient.priorityVerification === "verified"
+                    ? "Verified"
+                    : "Downgraded to Regular"}
+              </Badge>
+            </div>
+            <p className="text-sm text-gray-700">
+              Claimed lane:{" "}
+              <strong>
+                {(a.patient.priorityClaimedLane ?? a.patient.priorityLane).replace("_", " ")}
+              </strong>
+              {a.patient.priorityIdNumber && (
+                <>
+                  {" "}· ID no. <span className="font-mono">{a.patient.priorityIdNumber}</span>
+                </>
+              )}
+            </p>
+            {a.patient.priorityVerification === "pending" && (
+              <>
+                <p className="text-xs text-gray-600">
+                  Check the patient&apos;s physical ID (or prenatal record for pregnancy)
+                  before confirming.
+                </p>
+                <div className="flex flex-wrap items-end gap-2">
+                  <Button
+                    variant="success"
+                    disabled={busy}
+                    onClick={() => onAction(`${a.id}/priority`, { decision: "verify" })}
+                  >
+                    ID verified
+                  </Button>
+                  <label className="text-sm text-gray-700">
+                    Reason (required to downgrade)
+                    <input
+                      value={priorityNote}
+                      onChange={(e) => setPriorityNote(e.target.value)}
+                      maxLength={500}
+                      className="mt-1 block w-full sm:w-64 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+                    />
+                  </label>
+                  <Button
+                    variant="danger"
+                    disabled={busy || !priorityNote.trim()}
+                    onClick={async () => {
+                      if (
+                        await onAction(`${a.id}/priority`, {
+                          decision: "downgrade",
+                          note: priorityNote,
+                        })
+                      ) {
+                        setPriorityNote("");
+                      }
+                    }}
+                  >
+                    Downgrade to Regular
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-sm text-gray-700">

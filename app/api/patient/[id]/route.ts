@@ -24,6 +24,7 @@ function toPublicPatient(patient: PublicPatient): PublicPatient {
     visitPurpose: patient.visitPurpose,
     department: patient.department,
     priorityLane: patient.priorityLane,
+    priorityVerification: patient.priorityVerification,
     queueNumber: patient.queueNumber,
     queuePosition: patient.queuePosition,
     assignedDoctor: patient.assignedDoctor,

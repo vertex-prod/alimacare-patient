@@ -301,6 +301,33 @@ export function parseCreatePatientInput(
         "Priority lane"
       );
 
+  const priorityIdNumber = optionalString(
+    input.priorityIdNumber,
+    "Priority ID number",
+    60
+  );
+
+  if (priorityLane === "senior_citizen" && age < 60) {
+    throw new Error("Senior Citizen lane is only for patients aged 60 or above.");
+  }
+
+  if (priorityLane === "pregnant" && (sex !== "Female" || age < 10 || age > 60)) {
+    throw new Error(
+      "Pregnant lane is only available for female patients of childbearing age."
+    );
+  }
+
+  if (
+    (priorityLane === "senior_citizen" || priorityLane === "pwd") &&
+    !priorityIdNumber
+  ) {
+    throw new Error(
+      priorityLane === "pwd"
+        ? "Please enter your PWD ID number."
+        : "Please enter your Senior Citizen (OSCA) ID number."
+    );
+  }
+
   const paymentType = parseEnum<PaymentType>(
     input.paymentType ?? "cash",
     PAYMENT_TYPES,
@@ -425,6 +452,7 @@ export function parseCreatePatientInput(
     currentMedications,
     hasRequestSlip,
     priorityLane,
+    priorityIdNumber,
     paymentType,
     hmoProvider,
     hmoNo,

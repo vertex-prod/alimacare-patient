@@ -312,6 +312,63 @@ export async function escalateAssessment(
   return syncPatient(db, id);
 }
 
+/**
+ * Counter check of a claimed priority lane (Senior / PWD / Pregnant): staff
+ * either confirm it after seeing the physical ID, or downgrade the patient to
+ * the regular queue. Every decision is written to the audit log.
+ */
+export async function verifyPriority(
+  id: string,
+  staff: StaffContext,
+  body: Record<string, unknown>
+) {
+  const db = staff.db;
+  const view = await load(db, id);
+  const decision = body.decision;
+
+  if (decision !== "verify" && decision !== "downgrade") {
+    throw new StaffActionError("Decision must be verify or downgrade.");
+  }
+
+  const current = view.patient.priorityVerification;
+
+  if (current === "not_required") {
+    throw new StaffActionError("This patient did not claim a priority lane.");
+  }
+
+  const claimed = view.patient.priorityClaimedLane ?? view.patient.priorityLane;
+  const note = cleanNote(body.note, decision === "downgrade", "A reason for downgrading");
+
+  const update =
+    decision === "verify"
+      ? { priority_verification: "verified", priority_lane: claimed }
+      : { priority_verification: "downgraded", priority_lane: "regular" };
+
+  const { error } = await db
+    .from("patients")
+    .update({
+      ...update,
+      priority_verified_by_name: staff.fullName,
+      priority_verified_at: new Date().toISOString(),
+    })
+    .eq("id", view.patient.uuid);
+
+  if (error) throw new StaffActionError("Could not update the priority lane.", 500);
+
+  await logAudit(db, {
+    assessmentId: id,
+    staffUserId: staff.userId,
+    staffName: staff.fullName,
+    action: decision === "verify" ? "PRIORITY_VERIFIED" : "PRIORITY_DOWNGRADED",
+    field: "priority_lane",
+    originalValue: { lane: view.patient.priorityLane, verification: current },
+    newValue: { lane: update.priority_lane, verification: update.priority_verification },
+    note,
+  });
+
+  return load(db, id);
+}
+
 export async function flagAssessment(id: string, staff: StaffContext, note: unknown) {
   const db = staff.db;
   const view = await load(db, id);

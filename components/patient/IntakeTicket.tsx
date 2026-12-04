@@ -64,6 +64,7 @@ export function IntakeTicket({
     visitPurpose: patient.visitPurpose,
     department: patient.department,
     priorityLane: patient.priorityLane,
+    priorityVerification: patient.priorityVerification,
     queueNumber: patient.queueNumber,
     queuePosition:
       patient.patientsAhead !== undefined
@@ -116,6 +117,8 @@ export function IntakeTicket({
   const department = live.department ?? patient.department;
   const purpose = live.visitPurpose ?? patient.visitPurpose;
   const priorityLane = live.priorityLane ?? patient.priorityLane;
+  const priorityVerification =
+    live.priorityVerification ?? patient.priorityVerification;
   const isEmergency = purpose === "emergency";
   const isTerminal = TERMINAL_STATUSES.includes(live.status);
   const statusMessage =
@@ -190,6 +193,21 @@ export function IntakeTicket({
                     {!isEmergency && (
                       <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
                         {PRIORITY_LANE_LABELS[priorityLane]}
+                      </span>
+                    )}
+                    {!isEmergency && priorityVerification === "pending" && (
+                      <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                        Verify ID at triage
+                      </span>
+                    )}
+                    {!isEmergency && priorityVerification === "verified" && (
+                      <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
+                        Priority verified
+                      </span>
+                    )}
+                    {!isEmergency && priorityVerification === "downgraded" && (
+                      <span className="inline-flex items-center rounded-full bg-red-light px-2.5 py-0.5 text-xs font-semibold text-red-dark">
+                        Moved to regular queue
                       </span>
                     )}
                     {isEmergency && patient.roomPreference && (
