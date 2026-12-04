@@ -16,6 +16,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "AlimaCare — Hospital Patient Flow Optimization",
   description: "Modern web-based hospital patient flow optimization system",
+  icons: { apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "AlimaCare", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

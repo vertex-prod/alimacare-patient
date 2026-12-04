@@ -20,7 +20,6 @@ import {
   Clock3,
   CreditCard,
   FlaskConical,
-  HeartPulse,
   Loader2,
   MapPin,
   PenLine,
@@ -32,6 +31,7 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Logo } from "@/components/ui/Logo";
 import {
   SignaturePad,
   type SignaturePadHandle,
@@ -345,15 +345,7 @@ function SectionHeading({
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <span
-        className={`flex items-center justify-center rounded-2xl ${
-          compact
-            ? "h-10 w-10 bg-medical-blue text-white"
-            : "h-11 w-11 bg-white/15 text-white backdrop-blur"
-        }`}
-      >
-        <HeartPulse className="h-5 w-5" />
-      </span>
+      <Logo className="h-11 w-11 drop-shadow-md" />
       <div>
         <p
           className={`text-lg font-semibold tracking-tight ${

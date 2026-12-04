@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Logo } from "@/components/ui/Logo";
 
 export const navItems = [
   { href: "/admin", label: "Dashboard" },
@@ -20,11 +21,7 @@ export function Header() {
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/95 backdrop-blur supports-[backdrop-blur]:bg-white/80">
       <div className="flex items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 rounded-lg border border-medical-blue-light bg-medical-blue-light/50 p-1">
-            <span className="w-2 h-2 rounded-full bg-medical-blue"></span>
-            <span className="w-2 h-2 rounded-full bg-medical-blue"></span>
-            <span className="w-2 h-2 rounded-full bg-medical-blue"></span>
-          </div>
+          <Logo className="h-8 w-8" />
           <Link href="/" className="flex items-center gap-2">
             <span className="text-medical-blue-dark font-bold tracking-tight">AlimaCare</span>
             <span className="text-sm font-medium text-gray-600 hidden sm:block">

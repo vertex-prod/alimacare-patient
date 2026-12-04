@@ -15,8 +15,13 @@ self.addEventListener("push", (event) => {
       body: data.body || "Please check your ticket.",
       tag: data.tag || "alimacare",
       renotify: true,
-      requireInteraction: called,
-      vibrate: called ? [400, 150, 400, 150, 400] : [250],
+      requireInteraction: true,
+      silent: false,
+      vibrate: called
+        ? [500, 200, 500, 200, 500, 200, 500]
+        : [300, 150, 300],
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
       data: { url: data.url || "/patient" },
     })
   );

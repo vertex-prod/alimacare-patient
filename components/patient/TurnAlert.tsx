@@ -112,6 +112,18 @@ export function useTurnAlert(
 ) {
   const [enabled, setEnabled] = useState(false);
   const [background, setBackground] = useState(false);
+  const [needsInstall, setNeedsInstall] = useState(false);
+
+  // iPhone/iPad only allow background alerts for an installed web app.
+  useEffect(() => {
+    queueMicrotask(() => {
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      const standalone =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (navigator as unknown as { standalone?: boolean }).standalone === true;
+      setNeedsInstall(ios && !standalone);
+    });
+  }, []);
   const [alert, setAlert] = useState<Alert>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const prev = useRef<{
@@ -253,12 +265,13 @@ export function useTurnAlert(
     setAlert(null);
   };
 
-  return { enabled, background, toggle, alert, dismiss };
+  return { enabled, background, needsInstall, toggle, alert, dismiss };
 }
 
 export function TurnAlertBanner({
   enabled,
   background,
+  needsInstall,
   toggle,
   alert,
   dismiss,
@@ -306,7 +319,15 @@ export function TurnAlertBanner({
         )}
         {enabled ? "Sound alerts on" : "Turn on sound alerts"}
       </button>
-      {enabled && (
+      {needsInstall && (
+        <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
+          <strong>iPhone:</strong> to get alerts when this page is closed or
+          your phone is asleep, tap the <strong>Share</strong> button, choose{" "}
+          <strong>Add to Home Screen</strong>, then open AlimaCare from your
+          home screen and turn on alerts there.
+        </p>
+      )}
+      {enabled && !needsInstall && (
         <p className="text-center text-xs text-gray-400">
           {background
             ? "You will also be notified even if you leave this page. Alerts stop automatically when your visit is complete."

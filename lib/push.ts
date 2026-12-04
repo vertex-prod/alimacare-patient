@@ -98,7 +98,7 @@ export async function notifyQueueChanges(): Promise<void> {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
           payload,
-          { TTL: 600, urgency: "high" }
+          { TTL: 1800, urgency: "high" }
         );
         await db
           .from("push_subscriptions")
