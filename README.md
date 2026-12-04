@@ -1,62 +1,129 @@
+<div align="center">
+
+<img src="./public/logo.svg" alt="AlimaCare logo" width="96" />
+
 # AlimaCare Patient
 
-Patient-facing web app for AlimaCare: an adaptive intake router with generated queue tickets and live queue status.
+**Adaptive patient intake, queue tickets, and live queue status.**
+
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-blue)
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Environment Variables](#environment-variables)
+- [Scripts](#scripts)
+- [Database](#database)
+- [Project Structure](#project-structure)
+- [Deployment](#deployment)
+- [License](#license)
+
+## Overview
+
+AlimaCare Patient is a web app that guides patients through an adaptive intake flow, issues a queue ticket, and shows their live position in the queue. It also includes doctor and admin areas.
 
 ## Features
 
-- Adaptive intake for self or guardian, across consultation, diagnostic, and emergency visits
-- Generated ticket numbers (OPD / LAB / ER)
-- Live queue status
-- Web push notifications and QR codes
+- **Adaptive intake router:** for self or guardian, across consultation, diagnostic, and emergency visits
+- **Ticket generation:** numbered OPD, LAB, and ER tickets
+- **Live queue status:** real-time position and status updates
+- **QR codes:** quick ticket access and check-in
+- **Push notifications:** web push alerts through a service worker
+- **Installable PWA:** web manifest and app icons
 
 ## Tech Stack
 
-- [Next.js](https://nextjs.org) 16 (App Router) with React 19
-- [Supabase](https://supabase.com) (PostgreSQL) via `@supabase/ssr`
-- Tailwind CSS 4
-- `web-push`, `qrcode`, `lucide-react`
+| Layer     | Technology                                                  |
+| --------- | ----------------------------------------------------------- |
+| Framework | [Next.js](https://nextjs.org) 16 (App Router), React 19     |
+| Language  | TypeScript                                                  |
+| Styling   | Tailwind CSS 4, `lucide-react` icons                        |
+| Backend   | [Supabase](https://supabase.com) (PostgreSQL) via `@supabase/ssr` |
+| Extras    | `web-push`, `qrcode`                                        |
 
 ## Getting Started
 
-Install dependencies and start the development server:
+### Prerequisites
+
+- Node.js 20 or later
+- A Supabase project
+
+### Installation
 
 ```bash
+git clone https://github.com/vertex-prod/alimacare-patient.git
+cd alimacare-patient
 npm install
+```
+
+Create a `.env.local` file (see [Environment Variables](#environment-variables)), set up the [database](#database), then start the dev server:
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see the result. Edit `app/page.tsx` and the page updates automatically.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Environment Variables
+
+Create `.env.local` in the project root:
+
+| Variable                         | Scope  | Description                           |
+| -------------------------------- | ------ | ------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`       | Public | Supabase project URL                  |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`  | Public | Supabase anon (publishable) key       |
+| `SUPABASE_SERVICE_ROLE_KEY`      | Server | Supabase service role key             |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`   | Public | VAPID public key for web push         |
+| `VAPID_PRIVATE_KEY`              | Server | VAPID private key for web push        |
+| `VAPID_SUBJECT`                  | Server | VAPID contact (`mailto:` or URL)      |
+| `GEMINI_API_KEY`                 | Server | Gemini API key                        |
+| `GEMINI_MODEL`                   | Server | Gemini model name                     |
+
+> **Note:** never commit `.env.local` or expose server-only keys to the client.
 
 ## Scripts
 
-| Command         | Description                      |
-| --------------- | -------------------------------- |
-| `npm run dev`   | Start the dev server (webpack)   |
-| `npm run build` | Create a production build        |
-| `npm run start` | Run the production build         |
-| `npm run lint`  | Lint with ESLint                 |
+| Command         | Description                    |
+| --------------- | ------------------------------ |
+| `npm run dev`   | Start the dev server (webpack) |
+| `npm run build` | Create a production build      |
+| `npm run start` | Run the production build       |
+| `npm run lint`  | Lint with ESLint               |
 
 ## Database
 
 The Supabase/PostgreSQL schema lives in [`database/schema.sql`](./database/schema.sql). See [`database/README.md`](./database/README.md) for setup instructions.
 
-> **Warning:** the schema includes a destructive reset. Read `database/README.md` before running it.
+> [!WARNING]
+> The schema includes a destructive reset. Read `database/README.md` before running it against any database that holds data.
 
 ## Project Structure
 
+```text
+.
+├── app/          # Routes: patient, doctor, admin, qr, api
+├── components/   # Shared UI components
+├── lib/          # Shared utilities and clients
+├── database/     # Supabase/PostgreSQL schema and docs
+└── public/       # Static assets, icons, service worker
 ```
-app/          Next.js routes and pages
-components/   Shared UI components
-lib/          Shared utilities and clients
-database/     Supabase/PostgreSQL schema and docs
-public/       Static assets
-```
 
-## Learn More
+## Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Supabase Documentation](https://supabase.com/docs)
+The easiest way to deploy is the [Vercel Platform](https://vercel.com/new). Set the environment variables above in your project settings. See the [Next.js deployment docs](https://nextjs.org/docs/app/building-your-application/deploying) for details.
 
-## Deploy
+## License
 
-Deploy with the [Vercel Platform](https://vercel.com/new). See the [Next.js deployment docs](https://nextjs.org/docs/app/building-your-application/deploying) for details.
+Released under the [MIT License](./LICENSE).
