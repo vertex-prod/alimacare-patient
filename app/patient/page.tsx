@@ -32,7 +32,23 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { DEFAULT_VISIBLE, SYMPTOM_OPTIONS } from "@/lib/symptoms";
+import {
+  deleteProfile,
+  loadProfiles,
+  saveProfile,
+  type SavedProfile,
+} from "@/lib/saved-profiles";
+import {
+  MAX_AGE,
+  formatPhilhealth,
+  isValidMemberNumber,
+  isValidPhilhealth,
+  normalizePhContact,
+  sanitizeDigits,
+  sanitizeMemberNumber,
+  sanitizePhone,
+} from "@/lib/input-rules";
+import { SYMPTOM_GROUPS } from "@/lib/symptoms";
 import { Logo } from "@/components/ui/Logo";
 import {
   SignaturePad,
@@ -282,18 +298,27 @@ function SymptomPicker({
   onChange: (next: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
   const parts = value
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
   const selected = new Set(parts.map((part) => part.toLowerCase()));
   const q = query.trim().toLowerCase();
-  const MAX_RESULTS = 60;
-  const matches = q
-    ? SYMPTOM_OPTIONS.filter((s) => s.toLowerCase().includes(q))
-    : SYMPTOM_OPTIONS.slice(0, DEFAULT_VISIBLE);
-  const options = matches.slice(0, MAX_RESULTS);
-  const hiddenCount = matches.length - options.length;
+
+  // Searching looks through every category; otherwise show the chosen one.
+  const visibleGroups = SYMPTOM_GROUPS.filter(
+    (group) => q || category === "All" || group.title === category
+  )
+    .map((group) => ({
+      title: group.title,
+      items: q
+        ? group.items.filter((item) => item.toLowerCase().includes(q))
+        : group.items,
+    }))
+    .filter((group) => group.items.length > 0);
+
+  const total = visibleGroups.reduce((sum, group) => sum + group.items.length, 0);
 
   function toggle(symptom: string) {
     const key = symptom.toLowerCase();
@@ -304,7 +329,7 @@ function SymptomPicker({
   }
 
   return (
-    <div className="mb-3 space-y-2">
+    <div className="mb-3 min-w-0 max-w-full space-y-2">
       <div className="relative">
         <Search
           className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
@@ -314,43 +339,82 @@ function SymptomPicker({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search common symptoms (e.g. fever, headache)"
+          placeholder="Search symptoms or illness (e.g. fever, headache)"
           aria-label="Search common symptoms"
           className={`${inputClass} pl-10`}
         />
       </div>
-      <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto">
-        {options.length === 0 ? (
+
+      <div
+        role="tablist"
+        aria-label="Symptom categories"
+        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+      >
+        {["All", ...SYMPTOM_GROUPS.map((group) => group.title)].map((title) => {
+          const active = !q && category === title;
+          return (
+            <button
+              key={title}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setCategory(title);
+                setQuery("");
+              }}
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? "bg-medical-blue text-white"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              }`}
+            >
+              {title}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="max-h-64 space-y-4 overflow-y-auto rounded-xl border border-gray-100 bg-gray-50/50 p-3">
+        {visibleGroups.length === 0 ? (
           <p className="text-sm text-gray-500">
             No match — you can type it in the box below.
           </p>
         ) : (
-          options.map((symptom) => {
-            const active = selected.has(symptom.toLowerCase());
-            return (
-              <button
-                key={symptom}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggle(symptom)}
-                className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                  active
-                    ? "border-blue-600 bg-blue-600 text-white"
-                    : "border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50"
-                }`}
-              >
-                {symptom}
-              </button>
-            );
-          })
+          visibleGroups.map((group) => (
+            <div key={group.title}>
+              {(category === "All" || q) && (
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                  {group.title}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {group.items.map((symptom) => {
+                  const active = selected.has(symptom.toLowerCase());
+                  return (
+                    <button
+                      key={symptom}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggle(symptom)}
+                      className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+                        active
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50"
+                      }`}
+                    >
+                      {symptom}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))
         )}
       </div>
       <p className="text-xs text-gray-500">
         {q
-          ? hiddenCount > 0
-            ? `Showing ${options.length} of ${matches.length} — type more to narrow down.`
-            : `${matches.length} match${matches.length === 1 ? "" : "es"}.`
-          : `Showing common ones — search to browse ${SYMPTOM_OPTIONS.length}+ conditions and symptoms.`}
+          ? `${total} match${total === 1 ? "" : "es"}.`
+          : `${total} option${total === 1 ? "" : "s"} — pick a category, scroll, or search.`}
       </p>
     </div>
   );
@@ -545,6 +609,9 @@ export default function RegistrationPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [profiles, setProfiles] = useState<SavedProfile[]>([]);
+  const [rememberDetails, setRememberDetails] = useState(true);
+  const [appliedProfile, setAppliedProfile] = useState<string | null>(null);
   const signatureRef = useRef<SignaturePadHandle>(null);
 
   // Restore progress after a refresh. Kept in sessionStorage (this tab only,
@@ -569,6 +636,7 @@ export default function RegistrationPage() {
       } catch {
         sessionStorage.removeItem(DRAFT_KEY);
       }
+      setProfiles(loadProfiles());
       setHydrated(true);
     };
 
@@ -591,6 +659,37 @@ export default function RegistrationPage() {
   const computedAge = useMemo(() => ageFromDob(form.dob), [form.dob]);
   const isEmergency = purpose === "emergency";
   const isGuardian = role === "guardian";
+
+  const applyProfile = (profile: SavedProfile) => {
+    setForm((current) => ({
+      ...current,
+      fullName: profile.fullName,
+      dob: profile.dob,
+      age: String(ageFromDob(profile.dob) ?? ""),
+      sex: profile.sex,
+      civilStatus: profile.civilStatus as CivilStatus,
+      address: profile.address,
+      contactNumber: profile.contactNumber,
+      emergencyContactName: profile.emergencyContactName,
+      emergencyContactRelationship: profile.emergencyContactRelationship,
+      emergencyContactNumber: profile.emergencyContactNumber,
+      paymentType: profile.paymentType as PaymentType,
+      hmoProvider: profile.hmoProvider,
+      hmoNo: profile.hmoNo,
+      philhealthPin: profile.philhealthPin,
+      guardianFullName: isGuardian
+        ? profile.guardianFullName || current.guardianFullName
+        : current.guardianFullName,
+      guardianRelationship: isGuardian
+        ? ((profile.guardianRelationship ||
+            current.guardianRelationship) as GuardianRelationship)
+        : current.guardianRelationship,
+      guardianContactNumber: isGuardian
+        ? profile.guardianContactNumber || current.guardianContactNumber
+        : current.guardianContactNumber,
+    }));
+    setAppliedProfile(profile.id);
+  };
 
   const update = <K extends keyof FormState>(
     key: K,
@@ -706,7 +805,7 @@ export default function RegistrationPage() {
       }
 
       if (isGuardian && !form.guardianContactNumber.trim()) {
-        throw new Error("Guardian mobile number is required.");
+        throw new Error("Guardian contact number is required.");
       }
 
       if (!isEmergency && form.priorityLane !== "regular") {
@@ -754,7 +853,7 @@ export default function RegistrationPage() {
         age === undefined ||
         !Number.isInteger(age) ||
         age < 0 ||
-        age > 150
+        age > MAX_AGE
       ) {
         throw new Error(
           isEmergency
@@ -770,6 +869,30 @@ export default function RegistrationPage() {
             ? "hmo"
             : "cash"
         : form.paymentType;
+
+      const phoneChecks: Array<[string, string]> = [
+        [form.contactNumber, "Contact number"],
+        [form.emergencyContactNumber, "Emergency contact number"],
+        [form.guardianContactNumber, "Guardian contact number"],
+      ];
+
+      for (const [value, label] of phoneChecks) {
+        if (value.trim() && !normalizePhContact(value)) {
+          throw new Error(
+            `${label} must be a valid Philippine contact number (mobile 09171234567 or landline 0331234567).`
+          );
+        }
+      }
+
+      if (form.philhealthPin.trim() && !isValidPhilhealth(form.philhealthPin)) {
+        throw new Error("PhilHealth PIN must be exactly 12 digits.");
+      }
+
+      if (form.hmoNo.trim() && !isValidMemberNumber(form.hmoNo)) {
+        throw new Error(
+          "HMO number may only contain letters, numbers, dashes and slashes (at least 4 characters)."
+        );
+      }
 
       const payloadBody = {
         respondentRole: role,
@@ -859,6 +982,34 @@ export default function RegistrationPage() {
 
       if (!response.ok) {
         throw new Error(payload?.error ?? "Registration failed.");
+      }
+
+      // Remember the stable details on this device (never for emergencies,
+      // where the patient may be unconscious or someone else is filling in).
+      if (rememberDetails && !isEmergency && form.dob && form.fullName.trim()) {
+        setProfiles(
+          saveProfile({
+            fullName: form.fullName.trim(),
+            dob: form.dob,
+            sex: form.sex,
+            civilStatus: form.civilStatus,
+            address: form.address.trim(),
+            contactNumber: form.contactNumber.trim(),
+            emergencyContactName: form.emergencyContactName.trim(),
+            emergencyContactRelationship:
+              form.emergencyContactRelationship.trim(),
+            emergencyContactNumber: form.emergencyContactNumber.trim(),
+            paymentType: form.paymentType,
+            hmoProvider: form.hmoProvider.trim(),
+            hmoNo: form.hmoNo.trim(),
+            philhealthPin: form.philhealthPin.trim(),
+            guardianFullName: isGuardian ? form.guardianFullName.trim() : "",
+            guardianRelationship: isGuardian ? form.guardianRelationship : "",
+            guardianContactNumber: isGuardian
+              ? form.guardianContactNumber.trim()
+              : "",
+          })
+        );
       }
 
       setCreated(payload as Patient);
@@ -1065,10 +1216,67 @@ export default function RegistrationPage() {
                 </div>
               )}
 
+              {!isEmergency && profiles.length > 0 && (
+                <div className="mt-6 rounded-2xl border border-medical-blue/20 bg-medical-blue-light/30 p-4">
+                  <p className="text-sm font-semibold text-gray-900">
+                    Welcome back. Use saved details?
+                  </p>
+                  <p className="mt-0.5 text-xs text-gray-500">
+                    Saved only on this device. Your signature, complaint and
+                    priority lane are always asked again.
+                  </p>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {profiles.map((profile) => {
+                      const active = appliedProfile === profile.id;
+                      const age = ageFromDob(profile.dob);
+
+                      return (
+                        <li
+                          key={profile.id}
+                          className={`flex items-center overflow-hidden rounded-full border text-sm ${
+                            active
+                              ? "border-medical-blue bg-medical-blue text-white"
+                              : "border-gray-200 bg-white text-gray-800"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => applyProfile(profile)}
+                            className="px-3 py-1.5 font-medium"
+                          >
+                            {profile.fullName}
+                            {age !== null ? ` · ${age}y` : ""}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Forget ${profile.fullName}`}
+                            onClick={() => {
+                              setProfiles(deleteProfile(profile.id));
+                              if (active) setAppliedProfile(null);
+                            }}
+                            className={`border-l px-2.5 py-1.5 ${
+                              active
+                                ? "border-white/30 hover:bg-white/10"
+                                : "border-gray-200 text-gray-400 hover:bg-gray-50 hover:text-red-600"
+                            }`}
+                          >
+                            ×
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <p className="mt-2 text-xs text-gray-500">
+                    Not you or filling for someone else? Just type the details
+                    below, or tap × to forget a saved person.
+                  </p>
+                </div>
+              )}
+
               <form onSubmit={onSubmit} className="mt-6 space-y-7">
                 <fieldset
                   disabled={submitting}
-                  className="m-0 space-y-7 border-0 p-0"
+                  className="m-0 min-w-0 space-y-7 border-0 p-0"
                 >
                   {isGuardian && (
                     <>
@@ -1146,25 +1354,26 @@ export default function RegistrationPage() {
                               htmlFor="guardianContactNumber"
                               required
                             >
-                              Mobile number
+                              Contact number
                             </FieldLabel>
                             <input
                               id="guardianContactNumber"
                               type="tel"
                               inputMode="tel"
                               autoComplete="tel"
-                              placeholder="+63 912 345 6789"
+                              placeholder="e.g. 09171234567"
                               value={form.guardianContactNumber}
                               onChange={(event) =>
                                 update(
                                   "guardianContactNumber",
-                                  event.target.value
+                                  sanitizePhone(event.target.value)
                                 )
                               }
                               className={inputClass}
-                              pattern="(?:[0-9]|\+|\s|\(|\)|-){7,20}"
-                              minLength={7}
-                              maxLength={20}
+                              pattern="(?:\+63|63|0)(?:9[0-9]{9}|[2-8][0-9]{7,9})"
+                              title="Philippine contact number, e.g. 09171234567 or 0331234567"
+                              minLength={9}
+                              maxLength={13}
                               required
                             />
                           </div>
@@ -1296,15 +1505,21 @@ export default function RegistrationPage() {
                         </FieldLabel>
                         <input
                           id="age"
-                          type="number"
+                          type="text"
                           inputMode="numeric"
-                          min={0}
-                          max={150}
+                          pattern="[0-9]{1,3}"
+                          maxLength={3}
                           placeholder="e.g. 34"
                           value={form.age}
-                          onChange={(event) =>
-                            update("age", event.target.value)
-                          }
+                          onChange={(event) => {
+                            const digits = sanitizeDigits(event.target.value, 3);
+                            update(
+                              "age",
+                              digits === ""
+                                ? ""
+                                : String(Math.min(Number(digits), MAX_AGE))
+                            );
+                          }}
                           className={inputClass}
                           readOnly={Boolean(form.dob)}
                           required={isEmergency && !form.dob}
@@ -1397,7 +1612,7 @@ export default function RegistrationPage() {
                             required={!isGuardian}
                             optional={isGuardian}
                           >
-                            Patient mobile number
+                            Patient contact number
                           </FieldLabel>
                           <div className="relative">
                             <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -1406,15 +1621,16 @@ export default function RegistrationPage() {
                               type="tel"
                               inputMode="tel"
                               autoComplete="tel"
-                              placeholder="+63 912 345 6789"
+                              placeholder="e.g. 09171234567"
                               value={form.contactNumber}
                               onChange={(event) =>
-                                update("contactNumber", event.target.value)
+                                update("contactNumber", sanitizePhone(event.target.value))
                               }
                               className={`${inputClass} pl-10`}
-                              pattern="(?:[0-9]|\+|\s|\(|\)|-){7,20}"
-                              minLength={7}
-                              maxLength={20}
+                              pattern="(?:\+63|63|0)(?:9[0-9]{9}|[2-8][0-9]{7,9})"
+                              title="Philippine contact number, e.g. 09171234567 or 0331234567"
+                              minLength={9}
+                              maxLength={13}
                               required={!isGuardian}
                             />
                           </div>
@@ -1611,13 +1827,18 @@ export default function RegistrationPage() {
                             id="philhealthPin"
                             type="text"
                             inputMode="numeric"
-                            placeholder="e.g. 12-345678901-2"
+                            placeholder="12-345678901-2"
                             value={form.philhealthPin}
                             onChange={(event) =>
-                              update("philhealthPin", event.target.value)
+                              update(
+                                "philhealthPin",
+                                formatPhilhealth(event.target.value)
+                              )
                             }
                             className={inputClass}
-                            maxLength={40}
+                            pattern="[0-9]{2}-[0-9]{9}-[0-9]"
+                            title="12 digits, e.g. 12-345678901-2"
+                            maxLength={14}
                           />
                         </div>
 
@@ -1631,9 +1852,14 @@ export default function RegistrationPage() {
                             placeholder="e.g. Maxicare 00012345"
                             value={form.hmoNo}
                             onChange={(event) =>
-                              update("hmoNo", event.target.value)
+                              update(
+                                "hmoNo",
+                                sanitizeMemberNumber(event.target.value)
+                              )
                             }
                             className={inputClass}
+                            pattern="[A-Za-z0-9][A-Za-z0-9\-/ ]{3,39}"
+                            title="Letters, numbers, dashes and slashes only (at least 4 characters)"
                             maxLength={40}
                           />
                         </div>
@@ -1758,24 +1984,25 @@ export default function RegistrationPage() {
                                 htmlFor="informantContact"
                                 optional
                               >
-                                Mobile number
+                                Contact number
                               </FieldLabel>
                               <input
                                 id="informantContact"
                                 type="tel"
                                 inputMode="tel"
-                                placeholder="+63 912 345 6789"
+                                placeholder="e.g. 09171234567"
                                 value={form.guardianContactNumber}
                                 onChange={(event) =>
                                   update(
                                     "guardianContactNumber",
-                                    event.target.value
+                                    sanitizePhone(event.target.value)
                                   )
                                 }
                                 className={inputClass}
-                                pattern="(?:[0-9]|\+|\s|\(|\)|-){7,20}"
-                                minLength={7}
-                                maxLength={20}
+                                pattern="(?:\+63|63|0)(?:9[0-9]{9}|[2-8][0-9]{7,9})"
+                                title="Philippine contact number, e.g. 09171234567 or 0331234567"
+                                minLength={9}
+                                maxLength={13}
                               />
                             </div>
 
@@ -1982,9 +2209,14 @@ export default function RegistrationPage() {
                                 placeholder="e.g. 00012345"
                                 value={form.hmoNo}
                                 onChange={(event) =>
-                                  update("hmoNo", event.target.value)
+                                  update(
+                                    "hmoNo",
+                                    sanitizeMemberNumber(event.target.value)
+                                  )
                                 }
                                 className={inputClass}
+                                pattern="[A-Za-z0-9][A-Za-z0-9\-/ ]{3,39}"
+                                title="Letters, numbers, dashes and slashes only (at least 4 characters)"
                                 maxLength={40}
                                 required
                               />
@@ -2001,16 +2233,18 @@ export default function RegistrationPage() {
                               id="philhealthPin"
                               type="text"
                               inputMode="numeric"
-                              placeholder="e.g. 12-345678901-2"
+                              placeholder="12-345678901-2"
                               value={form.philhealthPin}
                               onChange={(event) =>
                                 update(
                                   "philhealthPin",
-                                  event.target.value
+                                  formatPhilhealth(event.target.value)
                                 )
                               }
                               className={inputClass}
-                              maxLength={40}
+                              pattern="[0-9]{2}-[0-9]{9}-[0-9]"
+                              title="12 digits, e.g. 12-345678901-2"
+                              maxLength={14}
                               required
                             />
                           </div>
@@ -2086,18 +2320,19 @@ export default function RegistrationPage() {
                               id="emergencyContactNumber"
                               type="tel"
                               inputMode="tel"
-                              placeholder="+63 912 345 6789"
+                              placeholder="e.g. 09171234567"
                               value={form.emergencyContactNumber}
                               onChange={(event) =>
                                 update(
                                   "emergencyContactNumber",
-                                  event.target.value
+                                  sanitizePhone(event.target.value)
                                 )
                               }
                               className={inputClass}
-                              pattern="(?:[0-9]|\+|\s|\(|\)|-){7,20}"
-                              minLength={7}
-                              maxLength={20}
+                              pattern="(?:\+63|63|0)(?:9[0-9]{9}|[2-8][0-9]{7,9})"
+                              title="Philippine contact number, e.g. 09171234567 or 0331234567"
+                              minLength={9}
+                              maxLength={13}
                               required
                             />
                           </div>
@@ -2142,6 +2377,25 @@ export default function RegistrationPage() {
                         </p>
                       )}
                     </div>
+
+                    {!isEmergency && (
+                      <label className="flex cursor-pointer items-start gap-2 text-sm text-gray-700">
+                        <input
+                          type="checkbox"
+                          checked={rememberDetails}
+                          onChange={(event) =>
+                            setRememberDetails(event.target.checked)
+                          }
+                          className="mt-0.5 h-4 w-4 rounded border-gray-300 text-medical-blue focus:ring-medical-blue"
+                        />
+                        <span>
+                          Save these details on this device for next time{" "}
+                          <span className="text-gray-400">
+                            (untick if this is a shared or public phone)
+                          </span>
+                        </span>
+                      </label>
+                    )}
 
                     <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
                       <input

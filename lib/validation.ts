@@ -10,7 +10,14 @@ import type {
   VisitPurpose,
 } from "./types";
 
-const PHONE_PATTERN = /^[0-9+() -]{7,20}$/;
+import {
+  MAX_AGE,
+  formatPhilhealth,
+  isValidMemberNumber,
+  isValidPhilhealth,
+  normalizePhContact,
+} from "./input-rules";
+
 const MAX_SIGNATURE_LENGTH = 800_000;
 
 function requiredString(
@@ -80,13 +87,17 @@ function parseBoolean(value: unknown): boolean | undefined {
 function parsePhone(value: unknown, label: string): string | undefined {
   const phone = optionalString(value, label, 20);
 
-  if (phone && !PHONE_PATTERN.test(phone)) {
+  if (!phone) return undefined;
+
+  const normalized = normalizePhContact(phone);
+
+  if (!normalized) {
     throw new Error(
-      `${label} must be 7–20 characters (digits, spaces, +, -, or parentheses).`
+      `${label} must be a valid Philippine contact number (mobile 09171234567 or landline 0331234567).`
     );
   }
 
-  return phone;
+  return normalized;
 }
 
 function parseDob(value: unknown): string | undefined {
@@ -207,7 +218,7 @@ export function parseCreatePatientInput(
   } else {
     age = Number(input.age ?? NaN);
 
-    if (!Number.isInteger(age) || age < 0 || age > 150) {
+    if (!Number.isInteger(age) || age < 0 || age > MAX_AGE) {
       throw new Error("Enter an approximate age or a date of birth.");
     }
   }
@@ -230,10 +241,10 @@ export function parseCreatePatientInput(
     ? optionalString(input.address, "Address", 240)
     : requiredString(input.address, "Address", 240);
 
-  const contactNumber = parsePhone(input.contactNumber, "Mobile number");
+  const contactNumber = parsePhone(input.contactNumber, "Contact number");
 
   if (!isEmergency && respondentRole === "self" && !contactNumber) {
-    throw new Error("Mobile number is required when filling out for yourself.");
+    throw new Error("Contact number is required when filling out for yourself.");
   }
 
   const chiefComplaint = requiredString(
@@ -336,11 +347,25 @@ export function parseCreatePatientInput(
 
   const hmoProvider = optionalString(input.hmoProvider, "HMO provider", 120);
   const hmoNo = optionalString(input.hmoNo, "HMO number", 40);
-  const philhealthPin = optionalString(
+  const rawPhilhealth = optionalString(
     input.philhealthPin,
     "PhilHealth PIN",
     40
   );
+
+  if (hmoNo && !isValidMemberNumber(hmoNo)) {
+    throw new Error(
+      "HMO number may only contain letters, numbers, dashes and slashes (4–40 characters)."
+    );
+  }
+
+  if (rawPhilhealth && !isValidPhilhealth(rawPhilhealth)) {
+    throw new Error("PhilHealth PIN must be exactly 12 digits.");
+  }
+
+  const philhealthPin = rawPhilhealth
+    ? formatPhilhealth(rawPhilhealth)
+    : undefined;
 
   if (!isEmergency && paymentType === "hmo" && !hmoNo) {
     throw new Error("HMO number is required when paying through an HMO.");
@@ -402,7 +427,7 @@ export function parseCreatePatientInput(
   );
   const guardianContactNumber = parsePhone(
     input.guardianContactNumber,
-    "Guardian / informant mobile number"
+    "Guardian / informant contact number"
   );
   const guardianIdType = optionalString(
     input.guardianIdType,
@@ -416,7 +441,7 @@ export function parseCreatePatientInput(
       throw new Error("Guardian relationship is required.");
     }
     if (!guardianContactNumber) {
-      throw new Error("Guardian mobile number is required.");
+      throw new Error("Guardian contact number is required.");
     }
   }
 
