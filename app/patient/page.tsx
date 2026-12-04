@@ -24,6 +24,7 @@ import {
   MapPin,
   PenLine,
   Phone,
+  Search,
   ShieldCheck,
   Siren,
   Stethoscope,
@@ -31,6 +32,7 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { DEFAULT_VISIBLE, SYMPTOM_OPTIONS } from "@/lib/symptoms";
 import { Logo } from "@/components/ui/Logo";
 import {
   SignaturePad,
@@ -242,27 +244,87 @@ const ID_TYPE_OPTIONS = [
   "Other",
 ];
 
-const FEATURES: Array<{
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}> = [
-  {
-    icon: Users,
-    title: "Patient or companion",
-    description: "The form adapts to who is filling it out.",
-  },
-  {
-    icon: ClipboardList,
-    title: "One adaptive intake",
-    description: "Check-up, diagnostics, or emergency care.",
-  },
-  {
-    icon: Clock3,
-    title: "Live queue ticket",
-    description: "Your number and position update on your phone.",
-  },
-];
+function SymptomPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const parts = value
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const selected = new Set(parts.map((part) => part.toLowerCase()));
+  const q = query.trim().toLowerCase();
+  const MAX_RESULTS = 60;
+  const matches = q
+    ? SYMPTOM_OPTIONS.filter((s) => s.toLowerCase().includes(q))
+    : SYMPTOM_OPTIONS.slice(0, DEFAULT_VISIBLE);
+  const options = matches.slice(0, MAX_RESULTS);
+  const hiddenCount = matches.length - options.length;
+
+  function toggle(symptom: string) {
+    const key = symptom.toLowerCase();
+    const next = selected.has(key)
+      ? parts.filter((part) => part.toLowerCase() !== key)
+      : [...parts, symptom];
+    onChange(next.join(", "));
+  }
+
+  return (
+    <div className="mb-3 space-y-2">
+      <div className="relative">
+        <Search
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+          aria-hidden
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search common symptoms (e.g. fever, headache)"
+          aria-label="Search common symptoms"
+          className={`${inputClass} pl-10`}
+        />
+      </div>
+      <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto">
+        {options.length === 0 ? (
+          <p className="text-sm text-gray-500">
+            No match — you can type it in the box below.
+          </p>
+        ) : (
+          options.map((symptom) => {
+            const active = selected.has(symptom.toLowerCase());
+            return (
+              <button
+                key={symptom}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggle(symptom)}
+                className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+                  active
+                    ? "border-blue-600 bg-blue-600 text-white"
+                    : "border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50"
+                }`}
+              >
+                {symptom}
+              </button>
+            );
+          })
+        )}
+      </div>
+      <p className="text-xs text-gray-500">
+        {q
+          ? hiddenCount > 0
+            ? `Showing ${options.length} of ${matches.length} — type more to narrow down.`
+            : `${matches.length} match${matches.length === 1 ? "" : "es"}.`
+          : `Showing common ones — search to browse ${SYMPTOM_OPTIONS.length}+ conditions and symptoms.`}
+      </p>
+    </div>
+  );
+}
 
 const inputClass =
   "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-medical-blue focus:outline-none focus:ring-4 focus:ring-medical-blue/10 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500";
@@ -767,74 +829,14 @@ export default function RegistrationPage() {
         <div className="absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-soft-green/10 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto grid w-full min-w-0 max-w-6xl gap-6 lg:grid-cols-[0.92fr_1.08fr]">
-        <aside className="relative hidden overflow-hidden rounded-[2rem] bg-gradient-to-br from-medical-blue-dark via-medical-blue to-[#3b82f6] p-8 text-white shadow-xl shadow-medical-blue/20 lg:flex lg:flex-col lg:justify-between">
-          <div
-            aria-hidden="true"
-            className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-white/5"
-          />
-
-          <div className="relative">
-            <Brand />
-
-            <div className="mt-16 max-w-sm">
-              <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/80">
-                <Clock3 className="h-3.5 w-3.5" />
-                About 2 minutes to complete
-              </p>
-              <h1 className="mt-5 text-4xl font-bold leading-[1.1] tracking-tight">
-                One form. Every kind of visit.
-              </h1>
-              <p className="mt-4 text-sm leading-6 text-white/75">
-                Whether you are the patient or a companion, the intake adapts
-                to your visit — then gives you a live queue ticket you can
-                track from your phone.
-              </p>
-            </div>
-
-            <ul className="mt-10 space-y-4">
-              {FEATURES.map((feature) => {
-                const Icon = feature.icon;
-                return (
-                  <li key={feature.title} className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
-                      <Icon className="h-4 w-4 text-white/85" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-white">
-                        {feature.title}
-                      </p>
-                      <p className="mt-0.5 text-xs leading-5 text-white/75">
-                        {feature.description}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          <div className="relative mt-12 space-y-4">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-white/80" />
-                <p className="text-xs leading-5 text-white/75">
-                  Your information is kept private and is only used to manage
-                  this visit.
-                </p>
-              </div>
-            </div>
-            <p className="flex items-start gap-2 text-xs leading-5 text-white/70">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              For life-threatening emergencies, approach the nearest staff
-              member immediately.
-            </p>
-          </div>
-        </aside>
+      <div className="relative mx-auto w-full min-w-0 max-w-3xl space-y-5">
+        <header className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <Brand compact />
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-gray-600 shadow-sm">
+            <Clock3 className="h-3.5 w-3.5" />
+            About 2 minutes to complete
+          </p>
+        </header>
 
         <section className="min-w-0 rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/60 backdrop-blur sm:p-8">
           {step === "router" ? (
@@ -1381,13 +1383,17 @@ export default function RegistrationPage() {
                           ? "Symptoms / incident"
                           : "Chief complaint"}
                       </FieldLabel>
+                      <SymptomPicker
+                        value={form.chiefComplaint}
+                        onChange={(next) => update("chiefComplaint", next)}
+                      />
                       <textarea
                         id="chiefComplaint"
                         rows={3}
                         placeholder={
                           isEmergency
-                            ? "e.g. Chest pain since 30 minutes ago"
-                            : "e.g. Fever and cough for three days"
+                            ? "Pick above or describe more, e.g. Chest pain since 30 minutes ago"
+                            : "Pick above, or type more details, e.g. Fever and cough for three days"
                         }
                         value={form.chiefComplaint}
                         onChange={(event) =>
@@ -2095,6 +2101,12 @@ export default function RegistrationPage() {
             </div>
           )}
         </section>
+
+        <p className="flex items-start justify-center gap-2 px-2 text-center text-xs leading-5 text-gray-500">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          For life-threatening emergencies, approach the nearest staff member
+          immediately.
+        </p>
       </div>
     </main>
   );
