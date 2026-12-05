@@ -2,7 +2,9 @@ import { validateAiAnalysis } from "./SafetyValidation";
 import { DEPARTMENTS, type AiAnalysis, type ClinicalInput } from "./types";
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const DEFAULT_MODEL = "gemini-2.5-flash";
+// Pinned model that accepts new API keys. `gemini-2.5-flash` now returns
+// 404 "no longer available to new users"; GEMINI_MODEL can still override it.
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_ATTEMPTS = 2;
 
