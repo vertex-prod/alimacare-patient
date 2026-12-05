@@ -7,6 +7,7 @@ import {
   type NewAssessment,
 } from "../db/AssessmentRepository";
 import {
+  assignPatientDoctorIfUnassigned,
   getClinicalInput,
   updatePatientAssessmentState,
 } from "../db/PatientRepository";
@@ -16,6 +17,39 @@ import { classify } from "./MedicalClassification";
 import { evaluateRedFlags } from "./SafetyValidation";
 import { analyseSymptoms } from "./SymptomAnalysis";
 import type { AiAnalysis, ClinicalInput, RuleResult } from "./types";
+
+interface StoredCandidate {
+  id: string;
+  fullName: string;
+  room?: string | null;
+}
+
+/** Applies the recommendation stored in an assessment version. Best-effort:
+ *  a failure here must never lose the assessment, and staff can still assign
+ *  a doctor on approval. */
+async function assignFromAssessment(
+  db: Db,
+  patientUuid: string,
+  assessment: AssessmentRow
+): Promise<void> {
+  const doctorId = assessment.recommended_doctor_id;
+  if (!doctorId) return;
+
+  const snapshot = assessment.doctor_availability_snapshot as
+    | { candidates?: StoredCandidate[] }
+    | null;
+  const candidate = snapshot?.candidates?.find((c) => c.id === doctorId);
+  if (!candidate) return;
+
+  try {
+    await assignPatientDoctorIfUnassigned(db, patientUuid, {
+      doctorName: candidate.fullName,
+      room: candidate.room ?? null,
+    });
+  } catch (error) {
+    console.error("Doctor auto-assignment failed:", error);
+  }
+}
 
 /** Builds and stores one assessment version from rules and (optionally) AI. */
 async function buildAndStore(params: {
@@ -27,8 +61,20 @@ async function buildAndStore(params: {
   model: string | null;
   aiError: string | null;
   aiProblems: string[];
+  /** Skip when this is a provisional version that the AI result may replace. */
+  assignDoctor?: boolean;
 }): Promise<AssessmentRow> {
-  const { db, patientUuid, input, rules, analysis, model, aiError, aiProblems } = params;
+  const {
+    db,
+    patientUuid,
+    input,
+    rules,
+    analysis,
+    model,
+    aiError,
+    aiProblems,
+    assignDoctor = true,
+  } = params;
 
   const classification = classify(rules, analysis);
 
@@ -108,6 +154,19 @@ async function buildAndStore(params: {
     clinicalDepartment: department.department,
   });
 
+  // The AI assignment is the working assignment from submit onwards. It only
+  // fills an empty field, so a staff override is never overwritten.
+  if (assignDoctor && assignment.doctor) {
+    try {
+      await assignPatientDoctorIfUnassigned(db, patientUuid, {
+        doctorName: assignment.doctor.fullName,
+        room: assignment.doctor.room,
+      });
+    } catch (error) {
+      console.error("Doctor auto-assignment failed:", error);
+    }
+  }
+
   return stored;
 }
 
@@ -151,6 +210,9 @@ export async function runAssessment(patientUuid: string): Promise<RunResult> {
         model: null,
         aiError: "AI analysis pending; escalated by safety rules.",
         aiProblems: [],
+        // The AI version may pick a different doctor; assign only once the
+        // final version is known.
+        assignDoctor: false,
       });
     }
 
@@ -165,6 +227,10 @@ export async function runAssessment(patientUuid: string): Promise<RunResult> {
       await updatePatientAssessmentState(db, patientUuid, {
         aiAssessmentStatus: "failed",
       });
+
+      // Rules-only is the final record here, so its recommendation becomes
+      // the working assignment.
+      await assignFromAssessment(db, patientUuid, provisional);
 
       return { ok: true, assessmentId: provisional.id };
     }

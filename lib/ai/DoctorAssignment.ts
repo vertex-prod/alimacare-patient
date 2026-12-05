@@ -16,6 +16,7 @@ export interface DoctorCandidate {
   queuedPatients: number;
   onDutyNow: boolean;
   emergencyAvailable: boolean;
+  room: string | null;
 }
 
 export interface DoctorAssignmentResult {
@@ -45,6 +46,7 @@ function toCandidate(d: DoctorSnapshot): DoctorCandidate {
     queuedPatients: d.queuedPatients,
     onDutyNow: d.onDutyNow,
     emergencyAvailable: d.emergencyAvailable,
+    room: d.room,
   };
 }
 

@@ -18,6 +18,8 @@ export interface DoctorSnapshot {
   statusUpdatedAt: string | null;
   activeConsultations: number;
   queuedPatients: number;
+  /** Optional consultation room from the roster (migration 007). */
+  room: string | null;
   /** Whether the current Asia/Manila time falls inside a duty schedule. */
   onDutyNow: boolean;
 }
@@ -96,7 +98,7 @@ export async function loadDoctorSnapshots(
 ): Promise<DoctorSnapshot[]> {
   let doctorQuery = db
     .from("doctors")
-    .select("id, full_name, specialty, department, accepts_patients, emergency_available")
+    .select("id, full_name, specialty, department, accepts_patients, emergency_available, room")
     .eq("active", true);
 
   if (filter.department) doctorQuery = doctorQuery.eq("department", filter.department);
@@ -164,6 +166,7 @@ export async function loadDoctorSnapshots(
       statusUpdatedAt: a?.status_updated_at ?? null,
       activeConsultations: w?.active_consultations ?? 0,
       queuedPatients: w?.queued_patients ?? 0,
+      room: (d.room as string | null | undefined) ?? null,
       onDutyNow: isOnDuty(schedulesById.get(d.id) ?? [], now),
     };
   });

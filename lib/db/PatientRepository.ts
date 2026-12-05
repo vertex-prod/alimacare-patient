@@ -66,6 +66,31 @@ export async function updatePatientAssessmentState(
   if (error) throw new Error(error.message);
 }
 
+/**
+ * Applies the AI recommendation as the working assignment so the queue and the
+ * doctor see it as soon as the form is submitted. It never overwrites an
+ * assignment that staff already made or changed.
+ */
+export async function assignPatientDoctorIfUnassigned(
+  db: Db,
+  patientUuid: string,
+  assignment: { doctorName: string; room: string | null }
+): Promise<void> {
+  const row: Record<string, unknown> = {
+    assigned_doctor: assignment.doctorName,
+  };
+
+  if (assignment.room) row.assigned_room = assignment.room;
+
+  const { error } = await db
+    .from("patients")
+    .update(row)
+    .eq("id", patientUuid)
+    .is("assigned_doctor", null);
+
+  if (error) throw new Error(error.message);
+}
+
 export async function patientExists(db: Db, patientUuid: string): Promise<boolean> {
   const { data } = await db
     .from("patients")
