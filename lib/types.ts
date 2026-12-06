@@ -9,6 +9,53 @@ export type AppointmentStatus =
   | "NO_SHOW"
   | "ARCHIVED";
 
+export type AppointmentBookingStatus =
+  | "BOOKED"
+  | "CONFIRMED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "NO_SHOW";
+
+export interface AppointmentDoctor {
+  id: string;
+  fullName: string;
+  specialty: string;
+  department: string;
+  room?: string;
+}
+
+export interface AppointmentSlot {
+  date: string;
+  start: string;
+  end: string;
+}
+
+export interface AppointmentBooking {
+  id: string;
+  reference: string;
+  fullName: string;
+  doctorId: string;
+  doctorName: string;
+  department: string;
+  room?: string;
+  date: string;
+  time: string;
+  status: AppointmentBookingStatus;
+  createdAt: string;
+}
+
+export interface AppointmentInput {
+  doctorId: string;
+  date: string;
+  time: string;
+  fullName: string;
+  dob: string;
+  sex: "Male" | "Female" | "Other";
+  contactNumber: string;
+  reason: string;
+  consentGiven: boolean;
+}
+
 export type RespondentRole = "self" | "guardian";
 
 export type VisitPurpose = "consultation" | "diagnostic" | "emergency";

@@ -32,6 +32,7 @@ import {
   Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 import {
   deleteProfile,
   loadProfiles,
@@ -1130,6 +1131,27 @@ export default function RegistrationPage() {
                 Continue
                 <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
               </button>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3">
+                <div className="flex items-start gap-2.5">
+                  <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-medical-blue" />
+                  <div>
+                    <p className="text-sm font-semibold text-gray-800">
+                      Prefer a scheduled visit?
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      Book a specific doctor, date, and time.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/appointment"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-medical-blue bg-white px-3 py-2 text-xs font-semibold text-medical-blue transition hover:bg-medical-blue-light"
+                >
+                  Book an appointment
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
 
               <p className="mt-4 text-center text-xs leading-5 text-gray-400">
                 If this is a life-threatening emergency, go straight to ER
