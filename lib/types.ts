@@ -41,6 +41,8 @@ export interface AppointmentBooking {
   date: string;
   time: string;
   status: AppointmentBookingStatus;
+  priorityLane?: PriorityLane;
+  paymentType?: PaymentType;
   createdAt: string;
 }
 
@@ -48,12 +50,7 @@ export interface AppointmentInput {
   doctorId: string;
   date: string;
   time: string;
-  fullName: string;
-  dob: string;
-  sex: "Male" | "Female" | "Other";
-  contactNumber: string;
-  reason: string;
-  consentGiven: boolean;
+  intake: CreatePatientInput;
 }
 
 export type RespondentRole = "self" | "guardian";

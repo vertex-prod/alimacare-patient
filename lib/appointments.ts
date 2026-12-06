@@ -31,6 +31,8 @@ interface BookingRow {
   date: string;
   time: string;
   status: AppointmentBooking["status"];
+  priorityLane: AppointmentBooking["priorityLane"];
+  paymentType: AppointmentBooking["paymentType"];
   createdAt: string;
 }
 
@@ -90,12 +92,7 @@ export async function createAppointment(
       doctorId: input.doctorId,
       date: input.date,
       time: input.time,
-      fullName: input.fullName,
-      dob: input.dob,
-      sex: input.sex,
-      contactNumber: input.contactNumber,
-      reason: input.reason,
-      consentGiven: input.consentGiven,
+      intake: input.intake,
     },
   });
 
@@ -114,6 +111,8 @@ export async function createAppointment(
     date: row.date,
     time: row.time,
     status: row.status,
+    priorityLane: row.priorityLane ?? undefined,
+    paymentType: row.paymentType ?? undefined,
     createdAt: row.createdAt,
   };
 }

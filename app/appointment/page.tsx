@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
-import { AppointmentBooking } from "@/components/patient/AppointmentBooking";
+import { IntakeFlow } from "@/components/patient/IntakeFlow";
 
 export const metadata: Metadata = {
   title: "Book an appointment — AlimaCare",
   description:
-    "Choose a doctor and book an open appointment slot at AlimaCare.",
+    "Complete the same intake as a walk-in, then choose a doctor, date, and time.",
 };
 
 export default function AppointmentPage() {
-  return <AppointmentBooking />;
+  return <IntakeFlow mode="appointment" />;
 }

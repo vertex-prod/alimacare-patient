@@ -1,23 +1,7 @@
-import { normalizePhContact } from "./input-rules";
+import { parseCreatePatientInput } from "./validation";
 import type { AppointmentInput } from "./types";
 
-const SEX_VALUES = ["Male", "Female", "Other"] as const;
 const MAX_DAYS_AHEAD = 7;
-
-function requiredString(
-  value: unknown,
-  label: string,
-  maxLength: number
-): string {
-  const text = String(value ?? "").trim();
-
-  if (!text) throw new Error(`${label} is required.`);
-  if (text.length > maxLength) {
-    throw new Error(`${label} must be ${maxLength} characters or fewer.`);
-  }
-
-  return text;
-}
 
 function todayManila(): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -84,42 +68,6 @@ function parseTime(value: unknown): string {
   return `${text}:00`;
 }
 
-function parseDob(value: unknown): string {
-  const text = String(value ?? "").trim();
-
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-    throw new Error("Date of birth must use the YYYY-MM-DD format.");
-  }
-
-  const [year, month, day] = text.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-
-  if (
-    Number.isNaN(date.getTime()) ||
-    date.getUTCFullYear() !== year ||
-    date.getUTCMonth() !== month - 1 ||
-    date.getUTCDate() !== day
-  ) {
-    throw new Error("Date of birth is not a valid date.");
-  }
-
-  if (date.getTime() > Date.now()) {
-    throw new Error("Date of birth cannot be in the future.");
-  }
-
-  return text;
-}
-
-function parseSex(value: unknown): AppointmentInput["sex"] {
-  const text = String(value ?? "").trim();
-
-  if (!SEX_VALUES.includes(text as (typeof SEX_VALUES)[number])) {
-    throw new Error("Invalid sex.");
-  }
-
-  return text as AppointmentInput["sex"];
-}
-
 export function parseAppointmentInput(
   body: Record<string, unknown>
 ): AppointmentInput {
@@ -133,27 +81,27 @@ export function parseAppointmentInput(
     throw new Error("Choose a doctor.");
   }
 
-  const contact = normalizePhContact(String(body.contactNumber ?? "").trim());
-
-  if (!contact) {
-    throw new Error(
-      "Enter a valid Philippine contact number (mobile 09171234567 or landline 0331234567)."
-    );
+  if (
+    body.intake === null ||
+    typeof body.intake !== "object" ||
+    Array.isArray(body.intake)
+  ) {
+    throw new Error("Please complete the appointment form.");
   }
 
-  if (body.consentGiven !== true) {
-    throw new Error("Please accept the data privacy consent.");
+  // Same validation as the walk-in intake, so both forms accept the same data.
+  const intake = parseCreatePatientInput(body.intake as Record<string, unknown>);
+
+  if (intake.visitPurpose === "emergency") {
+    throw new Error(
+      "Appointments are only for consultations or diagnostics. For emergencies, please use walk-in intake."
+    );
   }
 
   return {
     doctorId,
     date: parseDate(body.date),
     time: parseTime(body.time),
-    fullName: requiredString(body.fullName, "Full name", 120),
-    dob: parseDob(body.dob),
-    sex: parseSex(body.sex),
-    contactNumber: contact,
-    reason: requiredString(body.reason, "Reason for visit", 500),
-    consentGiven: true,
+    intake,
   };
 }

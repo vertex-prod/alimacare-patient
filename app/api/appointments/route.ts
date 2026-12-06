@@ -6,23 +6,8 @@ import { readJsonBody } from "@/lib/errors";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-function bookingError(error: unknown, context: string): NextResponse {
-  const message = error instanceof Error ? error.message : "";
-
-  if (/no longer available|just taken/i.test(message)) {
-    return NextResponse.json({ error: message }, { status: 409, headers: NO_STORE });
-  }
-
-  if (/required|invalid|valid contact|consent/i.test(message)) {
-    return NextResponse.json({ error: message }, { status: 400, headers: NO_STORE });
-  }
-
-  console.error(context, error);
-
-  return NextResponse.json(
-    { error: "Could not book the appointment. Please try again." },
-    { status: 500, headers: NO_STORE }
-  );
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : "Invalid appointment request.";
 }
 
 export async function POST(request: Request) {
@@ -32,7 +17,11 @@ export async function POST(request: Request) {
     const body = (await readJsonBody(request)) as Record<string, unknown>;
     input = parseAppointmentInput(body);
   } catch (error) {
-    return bookingError(error, "Appointment validation failed:");
+    // Every validation failure is caused by the submitted form.
+    return NextResponse.json(
+      { error: messageOf(error) },
+      { status: 400, headers: NO_STORE }
+    );
   }
 
   try {
@@ -43,6 +32,20 @@ export async function POST(request: Request) {
       { status: 201, headers: NO_STORE }
     );
   } catch (error) {
-    return bookingError(error, "Appointment booking failed:");
+    const message = messageOf(error);
+
+    if (/no longer available|just taken/i.test(message)) {
+      return NextResponse.json(
+        { error: message },
+        { status: 409, headers: NO_STORE }
+      );
+    }
+
+    console.error("Appointment booking failed:", error);
+
+    return NextResponse.json(
+      { error: "Could not book the appointment. Please try again." },
+      { status: 500, headers: NO_STORE }
+    );
   }
 }
