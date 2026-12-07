@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CalendarDays,
@@ -10,9 +12,11 @@ import {
   Loader2,
   MapPin,
   Search,
+  Sparkles,
   Stethoscope,
 } from "lucide-react";
 
+import type { DoctorSuggestion } from "@/lib/ai/DoctorRecommendation";
 import type {
   AppointmentBooking,
   AppointmentDoctor,
@@ -75,6 +79,9 @@ export function AppointmentSchedule({
   const [doctorsError, setDoctorsError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [doctor, setDoctor] = useState<AppointmentDoctor | null>(null);
+  const [suggestion, setSuggestion] = useState<DoctorSuggestion | null>(null);
+  const [suggestionWarning, setSuggestionWarning] = useState<string | null>(null);
+  const [suggestionLoading, setSuggestionLoading] = useState(true);
 
   const [slots, setSlots] = useState<AppointmentSlot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -122,6 +129,63 @@ export function AppointmentSchedule({
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const load = async () => {
+      try {
+        const response = await fetch("/api/appointments/recommendation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ intake }),
+        });
+        const payload = (await response.json().catch(() => ({}))) as {
+          suggestion?: DoctorSuggestion | null;
+          warning?: string | null;
+          error?: string;
+        };
+
+        if (!response.ok) {
+          throw new Error(payload.error ?? "Could not prepare a suggestion.");
+        }
+
+        if (!active) return;
+
+        const next = payload.suggestion ?? null;
+        setSuggestion(next);
+        setSuggestionWarning(payload.warning ?? null);
+
+        if (next) {
+          // Preselect the suggestion without overwriting a doctor the patient
+          // already picked. They can still choose anyone else on the list.
+          setDoctor((current) =>
+            current ?? {
+              id: next.doctorId,
+              fullName: next.doctorName,
+              specialty: next.specialty,
+              department: next.department,
+              room: next.room,
+            }
+          );
+        }
+      } catch {
+        // A suggestion is optional: the patient can still choose a doctor.
+        if (active) {
+          setSuggestion(null);
+          setSuggestionWarning(null);
+        }
+      } finally {
+        if (active) setSuggestionLoading(false);
+      }
+    };
+
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, [intake]);
 
   useEffect(() => {
     if (!doctor) return;
@@ -242,6 +306,20 @@ export function AppointmentSchedule({
     onBack();
   };
 
+  const pickSuggestion = () => {
+    if (!suggestion) return;
+
+    setDoctor(
+      doctors.find((item) => item.id === suggestion.doctorId) ?? {
+        id: suggestion.doctorId,
+        fullName: suggestion.doctorName,
+        specialty: suggestion.specialty,
+        department: suggestion.department,
+        room: suggestion.room,
+      }
+    );
+  };
+
   if (view === "doctor") {
     return (
       <div>
@@ -254,8 +332,9 @@ export function AppointmentSchedule({
               Choose your doctor
             </h2>
             <p className="mt-1 text-sm text-gray-500">
-              {intake.fullName} · Pick a doctor to see their open 30-minute
-              slots for the next 7 days.
+              {intake.fullName} · We&apos;ll suggest a doctor from your answers,
+              then show their open 30-minute slots for the next 7 days. You can
+              still choose anyone.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-green-light px-3 py-1 text-xs font-semibold text-soft-green-dark">
@@ -272,6 +351,87 @@ export function AppointmentSchedule({
           <ArrowLeft className="h-3.5 w-3.5" />
           Change answers
         </button>
+
+        {suggestionWarning ? (
+          <div
+            role="alert"
+            className="mt-5 flex gap-3 rounded-2xl border border-red/25 bg-red-light/70 p-4 text-sm text-red-dark"
+          >
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="font-semibold">This may need emergency care</p>
+              <p className="mt-1 leading-6">{suggestionWarning}</p>
+              <Link
+                href="/patient"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-2 transition hover:text-red"
+              >
+                Use walk-in intake instead →
+              </Link>
+            </div>
+          </div>
+        ) : suggestionLoading ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-5 flex items-center gap-3 rounded-2xl border border-medical-blue/20 bg-medical-blue-light/40 px-4 py-3.5 text-sm text-medical-blue-dark"
+          >
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Checking which doctor best fits your concern…
+          </div>
+        ) : suggestion ? (
+          <div
+            aria-live="polite"
+            className="mt-5 rounded-2xl border border-medical-blue/25 bg-medical-blue-light/35 p-4 sm:p-5"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-medical-blue text-white shadow-sm">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-medical-blue-dark">
+                    Suggested for you
+                  </p>
+                  {suggestion.source === "ai" ? (
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-medical-blue-dark ring-1 ring-medical-blue/20">
+                      AI-assisted
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-base font-semibold text-gray-900">
+                  {suggestion.doctorName}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {suggestion.specialty} · {suggestion.department}
+                  {suggestion.room ? ` · ${suggestion.room}` : ""}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-gray-600">
+                  {suggestion.reason}
+                </p>
+                <p className="mt-1 text-[11px] text-gray-400">
+                  This is a scheduling suggestion, not a diagnosis.
+                </p>
+                <div className="mt-3">
+                  {doctor?.id === suggestion.doctorId ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-soft-green-dark">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Selected — you can still choose another doctor below.
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={pickSuggestion}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-medical-blue px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-medical-blue-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-medical-blue focus-visible:ring-offset-2"
+                    >
+                      <Stethoscope className="h-3.5 w-3.5" />
+                      Choose this doctor
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         <div className="relative mt-6">
           <Search
@@ -308,6 +468,7 @@ export function AppointmentSchedule({
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {filteredDoctors.map((item) => {
               const selected = doctor?.id === item.id;
+              const suggested = suggestion?.doctorId === item.id;
 
               return (
                 <button
@@ -318,7 +479,9 @@ export function AppointmentSchedule({
                   className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition ${
                     selected
                       ? "border-medical-blue bg-medical-blue-light/30 ring-1 ring-medical-blue"
-                      : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+                      : suggested
+                        ? "border-medical-blue/40 bg-medical-blue-light/20 ring-1 ring-medical-blue/20 hover:border-medical-blue/60"
+                        : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
                   }`}
                 >
                   <span
@@ -337,6 +500,12 @@ export function AppointmentSchedule({
                     <span className="mt-0.5 block truncate text-xs text-gray-500">
                       {item.specialty} · {item.department}
                     </span>
+                    {suggested ? (
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-medical-blue-light px-2 py-0.5 text-[10px] font-semibold text-medical-blue-dark">
+                        <Sparkles className="h-3 w-3" />
+                        Suggested
+                      </span>
+                    ) : null}
                     {item.room ? (
                       <span className="mt-1 flex items-center gap-1 text-xs text-gray-400">
                         <MapPin className="h-3 w-3" />

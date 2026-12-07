@@ -4,7 +4,7 @@ import { DEPARTMENTS, type AiAnalysis, type ClinicalInput } from "./types";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 // Pinned model that accepts new API keys. `gemini-2.5-flash` now returns
 // 404 "no longer available to new users"; GEMINI_MODEL can still override it.
-const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_ATTEMPTS = 2;
 
@@ -147,7 +147,7 @@ export async function analyseSymptoms(
   input: ClinicalInput
 ): Promise<SymptomAnalysisResult> {
   const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
 
   if (!apiKey) {
     return {
