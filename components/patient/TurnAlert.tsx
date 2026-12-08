@@ -82,8 +82,10 @@ async function disablePush() {
   }
 }
 
-function playTones(ctx: AudioContext, notes: number[], gap = 0.22) {
+function playTones(ctx: AudioContext, notes: number[], gap = 0.4) {
   const start = ctx.currentTime + 0.02;
+  // Each note keeps ringing after the next one starts, so the chime is longer.
+  const ring = gap * 2.4;
   notes.forEach((freq, i) => {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -91,11 +93,11 @@ function playTones(ctx: AudioContext, notes: number[], gap = 0.22) {
     osc.type = "sine";
     osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.5, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + gap * 0.95);
+    gain.gain.exponentialRampToValueAtTime(0.5, t + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + ring);
     osc.connect(gain).connect(ctx.destination);
     osc.start(t);
-    osc.stop(t + gap);
+    osc.stop(t + ring);
   });
 }
 
@@ -178,17 +180,20 @@ export function useTurnAlert(
 
       stopRepeat();
       const notes =
-        kind === "called" ? [784, 988, 1175, 1568] : [659, 880];
+        kind === "called"
+          ? [784, 988, 1175, 1568, 1175, 1568]
+          : [659, 880, 659, 880];
       playTones(ctx, notes);
 
-      if (kind === "called") {
-        let rounds = 0;
-        repeatTimer.current = setInterval(() => {
-          rounds += 1;
-          if (rounds > 4) return stopRepeat();
-          playTones(ctx, notes);
-        }, 3000);
-      }
+      // "called" repeats longer and more often; "next" repeats twice.
+      const maxRounds = kind === "called" ? 6 : 2;
+      const everyMs = kind === "called" ? 4500 : 3500;
+      let rounds = 0;
+      repeatTimer.current = setInterval(() => {
+        rounds += 1;
+        if (rounds > maxRounds) return stopRepeat();
+        playTones(ctx, notes);
+      }, everyMs);
     },
     [enabled, ensureContext, stopRepeat]
   );
