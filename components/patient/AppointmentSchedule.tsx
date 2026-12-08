@@ -392,11 +392,6 @@ export function AppointmentSchedule({
                   <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-medical-blue-dark">
                     Suggested for you
                   </p>
-                  {suggestion.source === "ai" ? (
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-medical-blue-dark ring-1 ring-medical-blue/20">
-                      AI-assisted
-                    </span>
-                  ) : null}
                 </div>
                 <p className="mt-1 text-base font-semibold text-gray-900">
                   {suggestion.doctorName}
