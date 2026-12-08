@@ -17,86 +17,41 @@ const COMMON = [
 
 const CONDITION_GROUPS: SymptomGroup[] = [
   {
-    title: "Infections",
+    title: "Common illnesses",
     items: [
       "Influenza (flu)", "COVID-19", "Dengue", "Typhoid fever", "Tuberculosis (TB)",
-      "Pneumonia", "Bronchitis", "Tonsillitis", "Sinusitis", "Otitis media (ear infection)",
-      "Conjunctivitis (sore eyes)", "Urinary tract infection (UTI)", "Gastroenteritis",
-      "Food poisoning", "Hepatitis A", "Hepatitis B", "Measles", "Chickenpox", "Scabies",
-      "Ringworm", "Athlete's foot", "Boil / abscess", "Wound infection",
-      "Sexually transmitted infection (STI)", "HIV testing / counseling",
-    ],
-  },
-  {
-    title: "Chronic & internal",
-    items: [
-      "Hypertension", "Diabetes", "High blood sugar", "High cholesterol", "Asthma",
-      "Allergic rhinitis", "Hives (urticaria)", "Eczema", "Acne", "Anemia", "Gout",
-      "Arthritis", "Heart disease", "Kidney stones", "Acid reflux / GERD", "Peptic ulcer",
-      "Gastritis", "Irritable bowel syndrome", "Constipation", "Hemorrhoids",
-      "Obesity / weight concern", "Burn", "Insect bite",
-    ],
-  },
-  {
-    title: "Brain & mental health",
-    items: [
-      "Migraine", "Tension headache", "Vertigo", "Numbness / tingling", "Insomnia",
-      "Anxiety", "Panic attack", "Depression", "Stress / burnout", "Suicidal thoughts",
+      "Pneumonia", "Bronchitis", "Tonsillitis", "Urinary tract infection (UTI)",
+      "Gastroenteritis", "Conjunctivitis (sore eyes)", "Chickenpox", "Scabies",
+      "Hypertension", "Diabetes", "Asthma", "Allergic rhinitis", "Acid reflux / GERD",
+      "Gastritis", "Migraine", "Anemia", "Gout", "Arthritis",
     ],
   },
   {
     title: "Women & pregnancy",
     items: [
-      "Pregnancy check-up", "Prenatal care", "Morning sickness", "Labor / contractions",
-      "Postpartum check-up", "Breastfeeding concern", "Mastitis", "Irregular menstruation",
-      "Heavy menstrual bleeding", "Painful menstruation", "Missed period",
-      "Menopause symptoms", "Vaginal discharge", "Vaginal itching", "Pelvic pain",
-      "Family planning", "Pap smear",
-    ],
-  },
-  {
-    title: "Men & urinary",
-    items: [
-      "Prostate problem", "Enlarged prostate", "Erectile dysfunction", "Testicular pain",
-      "Circumcision", "Blood in urine", "Frequent urination", "Difficulty urinating",
-      "Urinary incontinence",
+      "Pregnancy check-up", "Prenatal care", "Irregular menstruation",
+      "Painful menstruation", "Vaginal discharge", "Family planning",
     ],
   },
   {
     title: "Children",
     items: [
-      "Child fever", "Child cough and colds", "Teething", "Colic", "Diaper rash",
-      "Newborn check-up", "Child vaccination", "Child not eating", "Febrile seizure",
-      "Child diarrhea", "Child vomiting", "Child ear pain", "Child skin rash",
+      "Child fever", "Child cough and colds", "Child diarrhea", "Child vomiting",
+      "Child skin rash", "Newborn check-up", "Child vaccination",
     ],
   },
   {
-    title: "Ear, nose, eye & teeth",
+    title: "Injury",
     items: [
-      "Hearing loss", "Earwax blockage", "Nosebleed", "Nasal congestion",
-      "Hoarseness / lost voice", "Difficulty swallowing", "Blurred vision",
-      "Eyeglasses / vision check", "Eye pain", "Red eye", "Itchy eyes", "Gum bleeding",
-      "Mouth ulcer (canker sore)", "Tooth extraction", "Tooth abscess",
-      "Wisdom tooth pain", "Dental cleaning",
-    ],
-  },
-  {
-    title: "Injury & emergency",
-    items: [
-      "Fracture (broken bone)", "Sprain", "Strain / pulled muscle", "Dislocation",
-      "Cut / laceration", "Dog bite", "Fall injury", "Road accident injury",
-      "Head injury", "Burn injury", "Choking", "Poisoning", "Wound dressing",
+      "Sprain", "Fracture (broken bone)", "Cut / laceration", "Dog bite", "Burn injury",
+      "Wound dressing",
     ],
   },
   {
     title: "Check-ups & others",
     items: [
       "Medical certificate", "Pre-employment check-up", "Annual physical exam",
-      "Blood test", "Laboratory request", "X-ray request", "Ultrasound request", "ECG",
-      "Vaccination", "Prescription refill", "Medication side effects",
-      "Review of lab results", "Blood pressure monitoring", "Blood sugar monitoring",
-      "Nutrition counseling", "Hair loss", "Palpitations", "Wheezing", "Loss of appetite",
-      "Swollen feet",
+      "Blood test", "Vaccination", "Prescription refill", "Blood pressure monitoring",
     ],
   },
 ];
