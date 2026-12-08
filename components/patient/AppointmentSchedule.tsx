@@ -54,9 +54,9 @@ function formatDayParts(date: string) {
 }
 
 const SLOT_PERIODS = [
-  { label: "Morning", range: "7:00 AM – 12:00 PM", from: 0, to: 12 },
-  { label: "Afternoon", range: "12:00 PM – 5:00 PM", from: 12, to: 17 },
-  { label: "Evening", range: "5:00 PM onwards", from: 17, to: 24 },
+  { label: "Morning", from: 0, to: 12 },
+  { label: "Afternoon", from: 12, to: 17 },
+  { label: "Evening", from: 17, to: 24 },
 ];
 
 function formatSlotTime(time: string) {
@@ -674,10 +674,7 @@ export function AppointmentSchedule({
                   return (
                     <div key={period.label}>
                       <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-gray-500">
-                        {period.label}{" "}
-                        <span className="font-normal normal-case tracking-normal text-gray-400">
-                          · {period.range}
-                        </span>
+                        {period.label}
                       </p>
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                         {periodSlots.map((slot) => {
