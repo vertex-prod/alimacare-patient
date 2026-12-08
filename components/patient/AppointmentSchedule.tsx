@@ -53,6 +53,12 @@ function formatDayParts(date: string) {
   };
 }
 
+const SLOT_PERIODS = [
+  { label: "Morning", from: 0, to: 12 },
+  { label: "Afternoon", from: 12, to: 17 },
+  { label: "Evening", from: 17, to: 24 },
+];
+
 function formatSlotTime(time: string) {
   const [hour, minute] = time.split(":").map(Number);
   const value = new Date(Date.UTC(2000, 0, 1, hour, minute));
@@ -656,24 +662,42 @@ export function AppointmentSchedule({
                 No open times on this date. Choose another date.
               </p>
             ) : (
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {daySlots.map((slot) => {
-                  const active = selectedTime === slot.start;
+              <div className="mt-3 space-y-4">
+                {SLOT_PERIODS.map((period) => {
+                  const periodSlots = daySlots.filter((slot) => {
+                    const hour = Number(slot.start.split(":")[0]);
+                    return hour >= period.from && hour < period.to;
+                  });
+
+                  if (periodSlots.length === 0) return null;
 
                   return (
-                    <button
-                      key={`${slot.date}-${slot.start}`}
-                      type="button"
-                      onClick={() => setSelectedTime(slot.start)}
-                      aria-pressed={active}
-                      className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
-                        active
-                          ? "border-medical-blue bg-medical-blue text-white shadow-sm"
-                          : "border-gray-200 bg-white text-gray-700 hover:border-medical-blue/40 hover:bg-medical-blue-light/20"
-                      }`}
-                    >
-                      {formatSlotTime(slot.start)}
-                    </button>
+                    <div key={period.label}>
+                      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-gray-500">
+                        {period.label}
+                      </p>
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        {periodSlots.map((slot) => {
+                          const active = selectedTime === slot.start;
+
+                          return (
+                            <button
+                              key={`${slot.date}-${slot.start}`}
+                              type="button"
+                              onClick={() => setSelectedTime(slot.start)}
+                              aria-pressed={active}
+                              className={`rounded-xl border px-2 py-2.5 text-sm font-semibold transition ${
+                                active
+                                  ? "border-medical-blue bg-medical-blue text-white shadow-sm"
+                                  : "border-gray-200 bg-white text-gray-700 hover:border-medical-blue/40 hover:bg-medical-blue-light/20"
+                              }`}
+                            >
+                              {formatSlotTime(slot.start)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
