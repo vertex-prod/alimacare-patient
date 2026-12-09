@@ -105,7 +105,6 @@ version. The staff queue and the alerts read the new columns.
 - **Learned wait time:** average real consultation length per department.
 - **Cancel / reschedule:** tickets cancel from the status page; appointments at
   `/appointment/manage` (reference + the booking mobile number).
-- **Languages:** Filipino, Cebuano and Hiligaynon text exists (`lib/i18n.tsx`), but the language picker is hidden, so pages show English.
 - **Feedback:** 1-5 rating after a completed visit, summarised on the staff
   dashboard.
 - **Appointment reminders:** call `GET /api/cron/reminders` every ~15 minutes
