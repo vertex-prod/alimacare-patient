@@ -86,7 +86,11 @@ async function notifyQueueByPush(): Promise<void> {
         kind = "reception";
       } else if (p.status === "CALLED" && !sub.sent_called) {
         kind = "called";
-      } else if (p.status === "WAITING" && !sub.sent_next && !sub.sent_called) {
+      } else if (
+        (p.status === "WAITING" || p.status === "APPROVED") &&
+        !sub.sent_next &&
+        !sub.sent_called
+      ) {
         if (p.queue_date && p.department) {
           const { count } = await db
             .from("patients")

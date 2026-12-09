@@ -72,7 +72,7 @@ export async function notifyQueueBySms(): Promise<void> {
       .select(
         "id, patient_id, status, queue_date, department, registration_datetime, contact_number, sms_soon_sent_at, sms_next_sent_at, sms_called_sent_at, reception_station, reception_called_at, sms_reception_sent_at"
       )
-      .in("status", ["PENDING_RECEPTION", "WAITING", "CALLED"])
+      .in("status", ["PENDING_RECEPTION", "APPROVED", "WAITING", "CALLED"])
       .not("contact_number", "is", null);
 
     if (error || !data) return;
@@ -94,7 +94,7 @@ export async function notifyQueueBySms(): Promise<void> {
       } else if (p.status === "CALLED" && !p.sms_called_sent_at) {
         kind = "called";
       } else if (
-        p.status === "WAITING" &&
+        (p.status === "WAITING" || p.status === "APPROVED") &&
         (!p.sms_next_sent_at || !p.sms_soon_sent_at) &&
         !p.sms_called_sent_at &&
         p.queue_date &&

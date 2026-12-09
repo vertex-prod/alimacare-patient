@@ -275,8 +275,11 @@ export function useTurnAlert(
       return;
     }
 
+    // Approved patients are already in line for the doctor, same as waiting.
+    const inLine = status === "WAITING" || status === "APPROVED";
+
     const becameNext =
-      status === "WAITING" &&
+      inLine &&
       patientsAhead === 0 &&
       before.ahead !== undefined &&
       before.ahead > 0;
@@ -287,7 +290,7 @@ export function useTurnAlert(
     }
 
     const becameSoon =
-      status === "WAITING" &&
+      inLine &&
       patientsAhead !== undefined &&
       patientsAhead > 0 &&
       patientsAhead <= SOON_AHEAD &&

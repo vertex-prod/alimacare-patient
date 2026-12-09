@@ -74,13 +74,15 @@ export function TicketActions({
 
   const canCancel = CANCELLABLE_STATUSES.includes(status);
 
-  if (!canCancel && !(isNext && status === "WAITING") && signal !== "READY") {
+  const inLine = status === "WAITING" || status === "APPROVED";
+
+  if (!canCancel && !(isNext && inLine) && signal !== "READY") {
     return null;
   }
 
   return (
     <div className="space-y-3">
-      {isNext && status === "WAITING" && signal !== "READY" && (
+      {isNext && inLine && signal !== "READY" && (
         <div className="rounded-xl border-2 border-green-300 bg-green-50 p-3 text-center">
           <p className="mb-2 text-sm font-semibold text-green-800">
             {t("readyPrompt")}
