@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 /** Heads-up threshold: matches SOON_AHEAD in lib/sms.ts (server alerts). */
 const SOON_AHEAD = 3;
 
-type Alert = "soon" | "next" | "called" | null;
+type Alert = "reception" | "soon" | "next" | "called" | null;
 
 /** Set once the patient has answered the pop-up, so it never shows again. */
 const ASKED_KEY = "alimacare:alerts-asked";
@@ -121,7 +121,8 @@ function playTones(ctx: AudioContext, notes: number[], gap = 0.4) {
 export function useTurnAlert(
   status: AppointmentStatus | undefined,
   patientsAhead: number | undefined,
-  patientRef: string | undefined
+  patientRef: string | undefined,
+  reception?: { station?: string; calledAt?: string }
 ) {
   const [enabled, setEnabled] = useState(true);
   const [audioReady, setAudioReady] = useState(false);
@@ -144,6 +145,7 @@ export function useTurnAlert(
   const prev = useRef<{
     status?: AppointmentStatus;
     ahead?: number;
+    call?: string;
   }>({});
   const repeatTimer = useRef<ReturnType<typeof setInterval> | undefined>(
     undefined
@@ -215,7 +217,11 @@ export function useTurnAlert(
     (kind: Exclude<Alert, null>) => {
       setAlert(kind);
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        navigator.vibrate(kind === "called" ? [400, 150, 400, 150, 400] : [250]);
+        navigator.vibrate(
+          kind === "called" || kind === "reception"
+            ? [400, 150, 400, 150, 400]
+            : [250]
+        );
       }
       if (!enabled) return;
       const ctx = ensureContext();
@@ -225,6 +231,8 @@ export function useTurnAlert(
       const notes =
         kind === "called"
           ? [784, 988, 1175, 1568, 1175, 1568]
+          : kind === "reception"
+            ? [784, 988, 784, 988, 1175]
           : kind === "next"
             ? [659, 880, 659, 880]
             : [659, 880];
@@ -234,8 +242,8 @@ export function useTurnAlert(
       if (kind === "soon") return;
 
       // "called" repeats longer and more often; "next" repeats twice.
-      const maxRounds = kind === "called" ? 6 : 2;
-      const everyMs = kind === "called" ? 4500 : 3500;
+      const maxRounds = kind === "called" ? 6 : kind === "reception" ? 4 : 2;
+      const everyMs = kind === "called" ? 4500 : kind === "reception" ? 4000 : 3500;
       let rounds = 0;
       repeatTimer.current = setInterval(() => {
         rounds += 1;
@@ -248,9 +256,19 @@ export function useTurnAlert(
 
   useEffect(() => {
     const before = prev.current;
-    prev.current = { status, ahead: patientsAhead };
+    // Changes every time reception calls (again), so a re-call alerts again.
+    const callKey =
+      status === "PENDING_RECEPTION" && reception?.station
+        ? (reception.calledAt ?? reception.station)
+        : undefined;
+    prev.current = { status, ahead: patientsAhead, call: callKey };
 
     if (!status || before.status === undefined) return;
+
+    if (callKey && callKey !== before.call) {
+      queueMicrotask(() => fire("reception"));
+      return;
+    }
 
     if (status === "CALLED" && before.status !== "CALLED") {
       queueMicrotask(() => fire("called"));
@@ -277,7 +295,7 @@ export function useTurnAlert(
       before.ahead > SOON_AHEAD;
 
     if (becameSoon) queueMicrotask(() => fire("soon"));
-  }, [status, patientsAhead, fire]);
+  }, [status, patientsAhead, reception?.station, reception?.calledAt, fire]);
 
   useEffect(() => stopRepeat, [stopRepeat]);
 
@@ -344,6 +362,7 @@ export function useTurnAlert(
     alert,
     dismiss,
     ahead: patientsAhead,
+    station: reception?.station,
   };
 }
 
@@ -355,6 +374,7 @@ export function TurnAlertBanner({
   alert,
   dismiss,
   ahead,
+  station,
 }: ReturnType<typeof useTurnAlert>) {
   const { t } = useI18n();
   const allowRef = useRef<HTMLButtonElement>(null);
@@ -382,6 +402,8 @@ export function TurnAlertBanner({
           className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg ${
             alert === "called"
               ? "animate-pulse bg-green-600 text-white"
+              : alert === "reception"
+                ? "animate-pulse bg-medical-blue text-white"
               : alert === "next"
                 ? "bg-amber-100 text-amber-900"
                 : "bg-blue-50 text-blue-900"
@@ -391,6 +413,8 @@ export function TurnAlertBanner({
           <p className="flex-1">
             {alert === "called"
               ? t("alertCalled")
+              : alert === "reception"
+                ? t("alertReception", { station: station ?? "" })
               : alert === "next"
                 ? t("alertNext")
                 : t("alertSoon", { n: ahead ?? SOON_AHEAD })}

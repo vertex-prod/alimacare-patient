@@ -257,6 +257,8 @@ interface TicketStatusRow {
   avg_service_minutes?: number | null;
   presence_signal?: PublicPatient["presenceSignal"] | null;
   has_feedback?: boolean;
+  reception_station?: string | null;
+  reception_called_at?: string | null;
 }
 
 /** Fallback minutes per patient until enough real visits are recorded. */
@@ -309,6 +311,8 @@ export async function getPatientById(
     completedTime: row.completed_time ?? undefined,
     presenceSignal: row.presence_signal ?? undefined,
     hasFeedback: row.has_feedback ?? undefined,
+    receptionStation: row.reception_station ?? undefined,
+    receptionCalledAt: row.reception_called_at ?? undefined,
     waitIsLearned:
       row.estimated_wait_minutes == null && row.avg_service_minutes != null,
   };

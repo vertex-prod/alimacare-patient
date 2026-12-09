@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { createStaffBrowserClient } from "@/lib/supabase-browser";
 import { FeedbackSummary } from "./FeedbackSummary";
+import { StationCaller } from "./StationCaller";
 import {
   AssessmentPanel,
   levelTone,
@@ -238,6 +239,9 @@ export function AssessmentDashboard({ mode }: { mode: "admin" | "doctor" }) {
                     <Badge tone={validationTone(a.validation.status)}>{a.validation.status}</Badge>
                     {a.effective.department && <Badge tone="neutral">{a.effective.department}</Badge>}
                     {a.pendingAssignment && <Badge tone="warning">No doctor</Badge>}
+                    {a.patient.patientStatus === "PENDING_RECEPTION" && a.patient.receptionStation && (
+                      <Badge tone="info" dot>{a.patient.receptionStation}</Badge>
+                    )}
                     {a.patient.presenceSignal === "READY" && <Badge tone="success" dot>Ready</Badge>}
                     {a.patient.presenceSignal === "ARRIVED" && <Badge tone="success">Arrived</Badge>}
                     {a.patient.presenceSignal === "RUNNING_LATE" && <Badge tone="warning">Running late</Badge>}
@@ -250,6 +254,18 @@ export function AssessmentDashboard({ mode }: { mode: "admin" | "doctor" }) {
         </Card>
 
         <div className="space-y-6">
+          {detail && me && me.role !== "DOCTOR" && detail.assessment.patient.patientStatus === "PENDING_RECEPTION" && (
+            <StationCaller
+              key={detail.assessment.patient.uuid}
+              patientUuid={detail.assessment.patient.uuid}
+              fullName={detail.assessment.patient.fullName}
+              currentStation={detail.assessment.patient.receptionStation}
+              onChanged={async () => {
+                await refresh();
+                await open(detail.assessment.patient.uuid);
+              }}
+            />
+          )}
           {detail && me ? (
             <AssessmentPanel
               key={detail.assessment.id}

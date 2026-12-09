@@ -201,6 +201,10 @@ export interface PublicPatient {
   hasFeedback?: boolean;
   /** Where the wait estimate came from, so the page can say "about". */
   waitIsLearned?: boolean;
+  /** Station reception called the patient to (only while at reception). */
+  receptionStation?: string;
+  /** When reception last called the patient; changes on every re-call. */
+  receptionCalledAt?: string;
 }
 
 export type PresenceSignal = "ARRIVED" | "RUNNING_LATE" | "READY";

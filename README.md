@@ -92,6 +92,7 @@ Create `.env.local` in the project root:
 | `SEMAPHORE_SENDER_NAME`          | Server | Optional approved SMS sender name     |
 | `CRON_SECRET`                    | Server | Protects `/api/cron/reminders`        |
 | `NEXT_PUBLIC_SITE_URL`           | Public | Site URL used in reminder SMS links   |
+| `NOTIFY_SECRET`                  | Server | Lets the admin app trigger alerts     |
 | `GEMINI_API_KEY`                 | Server | Gemini API key                        |
 | `GEMINI_MODEL`                   | Server | Gemini model name                     |
 
@@ -110,6 +111,17 @@ version. The staff queue and the alerts read the new columns.
 - **Appointment reminders:** call `GET /api/cron/reminders` every ~15 minutes
   with `Authorization: Bearer $CRON_SECRET` (a day before, an hour before).
   Needs `SEMAPHORE_API_KEY`.
+
+### Reception station calls (migration `012`)
+
+The receptionist (admin app, Live queue) calls a pending patient to a
+**Reception Station N** for the weight / height / blood-pressure check. The
+ticket page, the on-page sound alert, push and SMS all name the station. Edit
+the station list in `lib/stations.ts` (and `lib/stations.ts` in the admin app).
+
+The admin app writes straight to the database, so it asks this app to send the
+alerts: set `NOTIFY_SECRET` (same value in both apps) and `PATIENT_APP_URL` (this
+app's address) in the admin app.
 
 > **Note:** never commit `.env.local` or expose server-only keys to the client.
 

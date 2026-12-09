@@ -60,6 +60,8 @@ export interface AssessmentView {
     currentMedications: string | null;
     /** Patient-sent: "ARRIVED" or "RUNNING_LATE". */
     presenceSignal: string | null;
+    /** Station reception has called the patient to, if any. */
+    receptionStation: string | null;
     queueNumber: string | null;
     patientStatus: string;
     assignedDoctor: string | null;
@@ -110,7 +112,7 @@ export interface AssessmentView {
 }
 
 const PATIENT_COLUMNS =
-  "patient_id, full_name, age, sex, visit_purpose, chief_complaint, allergies, symptom_duration, symptom_severity, medical_history, existing_conditions, current_medications, queue_number, status, assigned_doctor, priority_lane, priority_verification, priority_claimed_lane, priority_id_number, presence_signal";
+  "patient_id, full_name, age, sex, visit_purpose, chief_complaint, allergies, symptom_duration, symptom_severity, medical_history, existing_conditions, current_medications, queue_number, status, assigned_doctor, priority_lane, priority_verification, priority_claimed_lane, priority_id_number, presence_signal, reception_station";
 
 const VIEW_SELECT = `*, patients!inner(${PATIENT_COLUMNS}), assessment_validations(*), recommended_doctor:doctors!ai_assessments_recommended_doctor_id_fkey(id, full_name, specialty)`;
 
@@ -169,6 +171,7 @@ function mapView(row: Joined, names: Map<string, string>): AssessmentView {
       existingConditions: (p.existing_conditions as string | null) ?? null,
       currentMedications: (p.current_medications as string | null) ?? null,
       presenceSignal: (p.presence_signal as string | null) ?? null,
+      receptionStation: (p.reception_station as string | null) ?? null,
       queueNumber: (p.queue_number as string | null) ?? null,
       patientStatus: p.status as string,
       assignedDoctor: (p.assigned_doctor as string | null) ?? null,

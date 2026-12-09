@@ -35,7 +35,7 @@ const TERMINAL_STATUSES: AppointmentStatus[] = [
 
 const STATUS_MESSAGES: Record<AppointmentStatus, string> = {
   PENDING_RECEPTION:
-    "Reception is reviewing your intake and will confirm your lane shortly.",
+    "Please stay near the reception area. You will be called to a station for your weight, height and blood pressure check.",
   APPROVED:
     "Your visit has been approved. Please stay near the waiting area.",
   WAITING:
@@ -124,7 +124,9 @@ export function IntakeTicket({
   const statusMessage =
     isEmergency && live.status === "PENDING_RECEPTION"
       ? "ER triage has been alerted. If this is life-threatening, proceed to the emergency room now."
-      : STATUS_MESSAGES[live.status];
+      : live.status === "PENDING_RECEPTION" && live.receptionStation
+        ? `Please proceed to ${live.receptionStation} for your weight, height and blood pressure check.`
+        : STATUS_MESSAGES[live.status];
 
   const positionLabel =
     live.queuePosition === 0

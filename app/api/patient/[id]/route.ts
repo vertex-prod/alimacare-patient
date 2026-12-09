@@ -35,6 +35,8 @@ function toPublicPatient(patient: PublicPatient): PublicPatient {
     presenceSignal: patient.presenceSignal,
     hasFeedback: patient.hasFeedback,
     waitIsLearned: patient.waitIsLearned,
+    receptionStation: patient.receptionStation,
+    receptionCalledAt: patient.receptionCalledAt,
   };
 }
 

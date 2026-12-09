@@ -9,7 +9,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
-  const called = data.kind === "called";
+  const called = data.kind === "called" || data.kind === "reception";
   event.waitUntil(
     self.registration.showNotification(data.title || "AlimaCare", {
       body: data.body || "Please check your ticket.",

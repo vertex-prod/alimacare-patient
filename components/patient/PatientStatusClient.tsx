@@ -92,7 +92,8 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
   const turnAlert = useTurnAlert(
     patient?.status,
     patient?.patientsAhead,
-    patientId
+    patientId,
+    { station: patient?.receptionStation, calledAt: patient?.receptionCalledAt }
   );
 
   if (loading) {
@@ -194,14 +195,25 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
               </p>
             </div>
 
-            {patient.status === "PENDING_RECEPTION" && (
-              <div className="text-center py-4">
-                <Hourglass className="w-8 h-8 text-orange-500 mx-auto mb-2" />
-                <p className="text-sm text-gray-600">
-                  {t("reviewing")}
-                </p>
-              </div>
-            )}
+            {patient.status === "PENDING_RECEPTION" &&
+              (patient.receptionStation ? (
+                <div className="rounded-2xl border-2 border-medical-blue bg-medical-blue-light/40 p-5 text-center">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-medical-blue-dark">
+                    {t("stationTitle")}
+                  </p>
+                  <p className="mt-1 text-3xl font-bold tracking-tight text-medical-blue-dark">
+                    {patient.receptionStation}
+                  </p>
+                  <p className="mt-2 text-sm text-gray-600">
+                    {t("stationBody")}
+                  </p>
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                  <Hourglass className="w-8 h-8 text-orange-500 mx-auto mb-2" />
+                  <p className="text-sm text-gray-600">{t("reviewing")}</p>
+                </div>
+              ))}
 
             {hasQueue && (
               <div className="grid grid-cols-2 gap-3">

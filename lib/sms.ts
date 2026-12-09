@@ -51,10 +51,14 @@ interface SmsPatient {
   sms_soon_sent_at: string | null;
   sms_next_sent_at: string | null;
   sms_called_sent_at: string | null;
+  reception_station: string | null;
+  reception_called_at: string | null;
+  sms_reception_sent_at: string | null;
 }
 
 /**
- * Texts waiting patients "you're next" and called patients "it's your turn".
+ * Texts patients called to a reception station, waiting patients "you're next"
+ * and called patients "it's your turn".
  * Each text is claimed in the database before sending, so it goes out at most
  * once even if several queue changes fire at the same time. Never throws.
  */
@@ -66,9 +70,9 @@ export async function notifyQueueBySms(): Promise<void> {
     const { data, error } = await db
       .from("patients")
       .select(
-        "id, patient_id, status, queue_date, department, registration_datetime, contact_number, sms_soon_sent_at, sms_next_sent_at, sms_called_sent_at"
+        "id, patient_id, status, queue_date, department, registration_datetime, contact_number, sms_soon_sent_at, sms_next_sent_at, sms_called_sent_at, reception_station, reception_called_at, sms_reception_sent_at"
       )
-      .in("status", ["WAITING", "CALLED"])
+      .in("status", ["PENDING_RECEPTION", "WAITING", "CALLED"])
       .not("contact_number", "is", null);
 
     if (error || !data) return;
@@ -77,9 +81,17 @@ export async function notifyQueueBySms(): Promise<void> {
       const number = p.contact_number ? normalizePhMobile(p.contact_number) : null;
       if (!number) continue;
 
-      let kind: "called" | "next" | "soon" | null = null;
+      let kind: "reception" | "called" | "next" | "soon" | null = null;
       let ahead = 0;
-      if (p.status === "CALLED" && !p.sms_called_sent_at) {
+      if (
+        p.status === "PENDING_RECEPTION" &&
+        p.reception_station &&
+        p.reception_called_at &&
+        (!p.sms_reception_sent_at ||
+          Date.parse(p.sms_reception_sent_at) < Date.parse(p.reception_called_at))
+      ) {
+        kind = "reception";
+      } else if (p.status === "CALLED" && !p.sms_called_sent_at) {
         kind = "called";
       } else if (
         p.status === "WAITING" &&
@@ -111,21 +123,32 @@ export async function notifyQueueBySms(): Promise<void> {
       if (!kind) continue;
 
       const column =
-        kind === "called"
-          ? "sms_called_sent_at"
-          : kind === "next"
-            ? "sms_next_sent_at"
-            : "sms_soon_sent_at";
-      const { data: claimed } = await db
+        kind === "reception"
+          ? "sms_reception_sent_at"
+          : kind === "called"
+            ? "sms_called_sent_at"
+            : kind === "next"
+              ? "sms_next_sent_at"
+              : "sms_soon_sent_at";
+      let claim = db
         .from("patients")
         .update({ [column]: new Date().toISOString() })
-        .eq("id", p.id)
-        .is(column, null)
-        .select("id");
+        .eq("id", p.id);
+      // A reception call can repeat (same or another station), so it may be
+      // claimed again once the previous text is older than the latest call.
+      claim =
+        kind === "reception"
+          ? claim.or(
+              `${column}.is.null,${column}.lt.${p.reception_called_at}`
+            )
+          : claim.is(column, null);
+      const { data: claimed } = await claim.select("id");
       if (!claimed || claimed.length === 0) continue;
 
       const message =
-        kind === "called"
+        kind === "reception"
+          ? `AlimaCare: Please proceed to ${p.reception_station} for your weight, height and blood pressure check. Ticket ${p.patient_id}.`
+          : kind === "called"
           ? `AlimaCare: It's your turn! Please proceed now to your assigned counter or room. Ticket ${p.patient_id}.`
           : kind === "soon"
             ? `AlimaCare: Almost your turn! ${ahead} ${ahead === 1 ? "person is" : "people are"} ahead of you. Please start heading to the waiting area. Ticket ${p.patient_id}.`

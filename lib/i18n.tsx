@@ -28,7 +28,10 @@ const en = {
   assignedDoctor: "Assigned Doctor",
   completedAt: "Completed At",
   backToRegistration: "Back to Registration",
-  reviewing: "Reception is reviewing your intake and confirming your lane…",
+  reviewing:
+    "Please stay near the reception area. You will be called to a station for your weight, height and blood pressure check.",
+  stationTitle: "Please proceed to",
+  stationBody: "for your weight, height and blood pressure check.",
   proceedToRoom: "Please proceed to Room {room}",
 
   st_PENDING_RECEPTION: "Please Stand By",
@@ -48,6 +51,7 @@ const en = {
   // Alerts
   alertCalled: "It's your turn! Please proceed now.",
   alertNext: "You're next! Please get ready.",
+  alertReception: "You are being called. Please proceed to {station}.",
   alertSoon: "Almost your turn! {n} ahead of you.",
   ok: "OK",
   alertPromptTitle: "Turn on sound alerts?",

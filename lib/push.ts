@@ -11,6 +11,7 @@ interface SubRow {
   p256dh: string;
   auth: string;
   sent_soon: boolean;
+  sent_reception_at: string | null;
   sent_next: boolean;
   sent_called: boolean;
   patients: {
@@ -20,6 +21,8 @@ interface SubRow {
     queue_date: string | null;
     department: string | null;
     registration_datetime: string;
+    reception_station: string | null;
+    reception_called_at: string | null;
   } | null;
 }
 
@@ -57,7 +60,7 @@ async function notifyQueueByPush(): Promise<void> {
     const { data, error } = await db
       .from("push_subscriptions")
       .select(
-        "id, endpoint, p256dh, auth, sent_soon, sent_next, sent_called, patients!inner(id, patient_id, status, queue_date, department, registration_datetime)"
+        "id, endpoint, p256dh, auth, sent_soon, sent_reception_at, sent_next, sent_called, patients!inner(id, patient_id, status, queue_date, department, registration_datetime, reception_station, reception_called_at)"
       );
 
     if (error || !data) return;
@@ -70,10 +73,18 @@ async function notifyQueueByPush(): Promise<void> {
         continue;
       }
 
-      let kind: "called" | "next" | "soon" | null = null;
+      let kind: "reception" | "called" | "next" | "soon" | null = null;
       let ahead = 0;
 
-      if (p.status === "CALLED" && !sub.sent_called) {
+      if (
+        p.status === "PENDING_RECEPTION" &&
+        p.reception_station &&
+        p.reception_called_at &&
+        (!sub.sent_reception_at ||
+          Date.parse(sub.sent_reception_at) < Date.parse(p.reception_called_at))
+      ) {
+        kind = "reception";
+      } else if (p.status === "CALLED" && !sub.sent_called) {
         kind = "called";
       } else if (p.status === "WAITING" && !sub.sent_next && !sub.sent_called) {
         if (p.queue_date && p.department) {
@@ -97,13 +108,17 @@ async function notifyQueueByPush(): Promise<void> {
 
       const payload = JSON.stringify({
         title:
-          kind === "called"
+          kind === "reception"
+            ? `Please go to ${p.reception_station}`
+            : kind === "called"
             ? "It's your turn!"
             : kind === "next"
               ? "You're next!"
               : "Almost your turn!",
         body:
-          kind === "called"
+          kind === "reception"
+            ? "Reception is ready to check your weight, height and blood pressure."
+            : kind === "called"
             ? "Please proceed now to your assigned counter or room."
             : kind === "next"
               ? "Please get ready. You will be called shortly."
@@ -122,7 +137,9 @@ async function notifyQueueByPush(): Promise<void> {
         await db
           .from("push_subscriptions")
           .update(
-            kind === "called"
+            kind === "reception"
+              ? { sent_reception_at: new Date().toISOString() }
+              : kind === "called"
               ? { sent_called: true }
               : kind === "next"
                 ? { sent_next: true }
