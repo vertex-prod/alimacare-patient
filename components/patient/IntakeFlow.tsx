@@ -23,7 +23,6 @@ import {
   MapPin,
   PenLine,
   Phone,
-  Search,
   ShieldCheck,
   Siren,
   Stethoscope,
@@ -48,7 +47,6 @@ import {
   sanitizeMemberNumber,
   sanitizePhone,
 } from "@/lib/input-rules";
-import { SYMPTOM_GROUPS } from "@/lib/symptoms";
 import { Logo } from "@/components/ui/Logo";
 import {
   SignaturePad,
@@ -274,136 +272,6 @@ const ID_TYPE_OPTIONS = [
   "Company ID",
   "Other",
 ];
-
-function SymptomPicker({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
-  const parts = value
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const selected = new Set(parts.map((part) => part.toLowerCase()));
-  const q = query.trim().toLowerCase();
-
-  // Searching looks through every category; otherwise show the chosen one.
-  const visibleGroups = SYMPTOM_GROUPS.filter(
-    (group) => q || category === "All" || group.title === category
-  )
-    .map((group) => ({
-      title: group.title,
-      items: q
-        ? group.items.filter((item) => item.toLowerCase().includes(q))
-        : group.items,
-    }))
-    .filter((group) => group.items.length > 0);
-
-  const total = visibleGroups.reduce((sum, group) => sum + group.items.length, 0);
-
-  function toggle(symptom: string) {
-    const key = symptom.toLowerCase();
-    const next = selected.has(key)
-      ? parts.filter((part) => part.toLowerCase() !== key)
-      : [...parts, symptom];
-    onChange(next.join(", "));
-  }
-
-  return (
-    <div className="mb-3 min-w-0 max-w-full space-y-2">
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-          aria-hidden
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search symptoms or illness (e.g. fever, headache)"
-          aria-label="Search common symptoms"
-          className={`${inputClass} pl-10`}
-        />
-      </div>
-
-      <div
-        role="tablist"
-        aria-label="Symptom categories"
-        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
-      >
-        {["All", ...SYMPTOM_GROUPS.map((group) => group.title)].map((title) => {
-          const active = !q && category === title;
-          return (
-            <button
-              key={title}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                setCategory(title);
-                setQuery("");
-              }}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                active
-                  ? "bg-medical-blue text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              {title}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="max-h-64 space-y-4 overflow-y-auto rounded-xl border border-gray-100 bg-gray-50/50 p-3">
-        {visibleGroups.length === 0 ? (
-          <p className="text-sm text-gray-500">
-            No match — you can type it in the box below.
-          </p>
-        ) : (
-          visibleGroups.map((group) => (
-            <div key={group.title}>
-              {(category === "All" || q) && (
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                  {group.title}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                {group.items.map((symptom) => {
-                  const active = selected.has(symptom.toLowerCase());
-                  return (
-                    <button
-                      key={symptom}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => toggle(symptom)}
-                      className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                        active
-                          ? "border-blue-600 bg-blue-600 text-white"
-                          : "border-gray-200 bg-white text-gray-700 hover:border-blue-300 hover:bg-blue-50"
-                      }`}
-                    >
-                      {symptom}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-      <p className="text-xs text-gray-500">
-        {q
-          ? `${total} match${total === 1 ? "" : "es"}.`
-          : `${total} option${total === 1 ? "" : "s"} — pick a category, scroll, or search.`}
-      </p>
-    </div>
-  );
-}
 
 const inputClass =
   "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm transition placeholder:text-gray-400 focus:border-medical-blue focus:outline-none focus:ring-4 focus:ring-medical-blue/10 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500";
@@ -1704,17 +1572,13 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                           ? "Symptoms / incident"
                           : "Chief complaint"}
                       </FieldLabel>
-                      <SymptomPicker
-                        value={form.chiefComplaint}
-                        onChange={(next) => update("chiefComplaint", next)}
-                      />
                       <textarea
                         id="chiefComplaint"
                         rows={3}
                         placeholder={
                           isEmergency
-                            ? "Pick above or describe more, e.g. Chest pain since 30 minutes ago"
-                            : "Pick above, or type more details, e.g. Fever and cough for three days"
+                            ? "Describe what is happening, e.g. Chest pain since 30 minutes ago"
+                            : "Describe your symptoms, e.g. Fever and cough for three days"
                         }
                         value={form.chiefComplaint}
                         onChange={(event) =>
