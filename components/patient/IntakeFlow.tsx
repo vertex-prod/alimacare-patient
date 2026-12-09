@@ -1166,12 +1166,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
-
-              <p className="mt-4 text-center text-xs leading-5 text-gray-400">
-                {isAppointment
-                  ? "For a life-threatening emergency, go straight to ER triage. Do not wait to book an appointment."
-                  : "If this is a life-threatening emergency, go straight to ER triage. Do not wait to finish the form."}
-              </p>
             </div>
           ) : step === "schedule" && intake ? (
             <AppointmentSchedule
@@ -2528,12 +2522,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
             </div>
           )}
         </section>
-
-        <p className="flex items-start justify-center gap-2 px-2 text-center text-xs leading-5 text-gray-500">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          For life-threatening emergencies, approach the nearest staff member
-          immediately.
-        </p>
       </div>
     </main>
   );
