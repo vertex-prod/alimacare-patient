@@ -32,6 +32,9 @@ function toPublicPatient(patient: PublicPatient): PublicPatient {
     patientsAhead: patient.patientsAhead,
     estimatedWaitMinutes: patient.estimatedWaitMinutes,
     completedTime: patient.completedTime,
+    presenceSignal: patient.presenceSignal,
+    hasFeedback: patient.hasFeedback,
+    waitIsLearned: patient.waitIsLearned,
   };
 }
 

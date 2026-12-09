@@ -195,4 +195,12 @@ export interface PublicPatient {
   assignedDoctor?: string;
   /** Provisional or staff-validated triage level (1 = most urgent). */
   triageLevel?: number;
+  /** Patient-sent signal: they arrived, or are running late. */
+  presenceSignal?: PresenceSignal;
+  /** True once the patient has rated this visit. */
+  hasFeedback?: boolean;
+  /** Where the wait estimate came from, so the page can say "about". */
+  waitIsLearned?: boolean;
 }
+
+export type PresenceSignal = "ARRIVED" | "RUNNING_LATE";

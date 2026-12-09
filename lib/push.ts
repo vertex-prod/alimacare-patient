@@ -1,6 +1,7 @@
 import "server-only";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { getPrivilegedClient } from "./supabase-privileged";
+import { notifyQueueBySms, SOON_AHEAD } from "./sms";
 
 const FINISHED = ["COMPLETED", "CANCELLED", "NO_SHOW", "ARCHIVED"];
 
@@ -9,6 +10,7 @@ interface SubRow {
   endpoint: string;
   p256dh: string;
   auth: string;
+  sent_soon: boolean;
   sent_next: boolean;
   sent_called: boolean;
   patients: {
@@ -44,6 +46,10 @@ function configure(): boolean {
  * each alert is sent at most once per subscription. Never throws.
  */
 export async function notifyQueueChanges(): Promise<void> {
+  await Promise.all([notifyQueueByPush(), notifyQueueBySms()]);
+}
+
+async function notifyQueueByPush(): Promise<void> {
   try {
     if (!configure()) return;
     const db = getPrivilegedClient();
@@ -51,7 +57,7 @@ export async function notifyQueueChanges(): Promise<void> {
     const { data, error } = await db
       .from("push_subscriptions")
       .select(
-        "id, endpoint, p256dh, auth, sent_next, sent_called, patients!inner(id, patient_id, status, queue_date, department, registration_datetime)"
+        "id, endpoint, p256dh, auth, sent_soon, sent_next, sent_called, patients!inner(id, patient_id, status, queue_date, department, registration_datetime)"
       );
 
     if (error || !data) return;
@@ -64,7 +70,8 @@ export async function notifyQueueChanges(): Promise<void> {
         continue;
       }
 
-      let kind: "called" | "next" | null = null;
+      let kind: "called" | "next" | "soon" | null = null;
+      let ahead = 0;
 
       if (p.status === "CALLED" && !sub.sent_called) {
         kind = "called";
@@ -77,18 +84,30 @@ export async function notifyQueueChanges(): Promise<void> {
             .eq("department", p.department)
             .lt("registration_datetime", p.registration_datetime)
             .in("status", ["PENDING_RECEPTION", "APPROVED", "WAITING"]);
-          if (count === 0) kind = "next";
+          if (count === 0) {
+            kind = "next";
+          } else if (count !== null && count <= SOON_AHEAD && !sub.sent_soon) {
+            kind = "soon";
+            ahead = count;
+          }
         }
       }
 
       if (!kind) continue;
 
       const payload = JSON.stringify({
-        title: kind === "called" ? "It's your turn!" : "You're next!",
+        title:
+          kind === "called"
+            ? "It's your turn!"
+            : kind === "next"
+              ? "You're next!"
+              : "Almost your turn!",
         body:
           kind === "called"
             ? "Please proceed now to your assigned counter or room."
-            : "Please get ready. You will be called shortly.",
+            : kind === "next"
+              ? "Please get ready. You will be called shortly."
+              : `${ahead} ${ahead === 1 ? "person is" : "people are"} ahead of you. Please start heading to the waiting area.`,
         tag: `alimacare-${p.id}`,
         kind,
         url: `/patient/${encodeURIComponent(p.id)}`,
@@ -102,7 +121,13 @@ export async function notifyQueueChanges(): Promise<void> {
         );
         await db
           .from("push_subscriptions")
-          .update(kind === "called" ? { sent_called: true } : { sent_next: true })
+          .update(
+            kind === "called"
+              ? { sent_called: true }
+              : kind === "next"
+                ? { sent_next: true }
+                : { sent_soon: true }
+          )
           .eq("id", sub.id);
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { createStaffBrowserClient } from "@/lib/supabase-browser";
+import { FeedbackSummary } from "./FeedbackSummary";
 import {
   AssessmentPanel,
   levelTone,
@@ -201,6 +202,8 @@ export function AssessmentDashboard({ mode }: { mode: "admin" | "doctor" }) {
 
       {loadError && <p className="text-sm text-orange-dark">{loadError}</p>}
 
+      <FeedbackSummary />
+
       <div className="grid gap-6 xl:grid-cols-[minmax(320px,420px)_1fr]">
         <Card className="p-4">
           <CardHeader
@@ -235,6 +238,8 @@ export function AssessmentDashboard({ mode }: { mode: "admin" | "doctor" }) {
                     <Badge tone={validationTone(a.validation.status)}>{a.validation.status}</Badge>
                     {a.effective.department && <Badge tone="neutral">{a.effective.department}</Badge>}
                     {a.pendingAssignment && <Badge tone="warning">No doctor</Badge>}
+                    {a.patient.presenceSignal === "ARRIVED" && <Badge tone="success">Arrived</Badge>}
+                    {a.patient.presenceSignal === "RUNNING_LATE" && <Badge tone="warning">Running late</Badge>}
                     {a.status === "failed" && <Badge tone="muted">AI unavailable</Badge>}
                   </div>
                 </button>

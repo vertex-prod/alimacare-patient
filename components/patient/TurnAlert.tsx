@@ -3,8 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, BellOff, BellRing } from "lucide-react";
 import type { AppointmentStatus } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
-type Alert = "next" | "called" | null;
+/** Heads-up threshold: matches SOON_AHEAD in lib/sms.ts (server alerts). */
+const SOON_AHEAD = 3;
+
+type Alert = "soon" | "next" | "called" | null;
 
 const STORAGE_KEY = "alimacare:sound-alerts";
 
@@ -182,8 +186,13 @@ export function useTurnAlert(
       const notes =
         kind === "called"
           ? [784, 988, 1175, 1568, 1175, 1568]
-          : [659, 880, 659, 880];
+          : kind === "next"
+            ? [659, 880, 659, 880]
+            : [659, 880];
       playTones(ctx, notes);
+
+      // The early heads-up chimes once and does not repeat.
+      if (kind === "soon") return;
 
       // "called" repeats longer and more often; "next" repeats twice.
       const maxRounds = kind === "called" ? 6 : 2;
@@ -215,7 +224,20 @@ export function useTurnAlert(
       before.ahead !== undefined &&
       before.ahead > 0;
 
-    if (becameNext) queueMicrotask(() => fire("next"));
+    if (becameNext) {
+      queueMicrotask(() => fire("next"));
+      return;
+    }
+
+    const becameSoon =
+      status === "WAITING" &&
+      patientsAhead !== undefined &&
+      patientsAhead > 0 &&
+      patientsAhead <= SOON_AHEAD &&
+      before.ahead !== undefined &&
+      before.ahead > SOON_AHEAD;
+
+    if (becameSoon) queueMicrotask(() => fire("soon"));
   }, [status, patientsAhead, fire]);
 
   useEffect(() => stopRepeat, [stopRepeat]);
@@ -270,7 +292,15 @@ export function useTurnAlert(
     setAlert(null);
   };
 
-  return { enabled, background, needsInstall, toggle, alert, dismiss };
+  return {
+    enabled,
+    background,
+    needsInstall,
+    toggle,
+    alert,
+    dismiss,
+    ahead: patientsAhead,
+  };
 }
 
 export function TurnAlertBanner({
@@ -280,7 +310,10 @@ export function TurnAlertBanner({
   toggle,
   alert,
   dismiss,
+  ahead,
 }: ReturnType<typeof useTurnAlert>) {
+  const { t } = useI18n();
+
   return (
     <div className="space-y-2">
       {alert && (
@@ -289,21 +322,25 @@ export function TurnAlertBanner({
           className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg ${
             alert === "called"
               ? "animate-pulse bg-green-600 text-white"
-              : "bg-amber-100 text-amber-900"
+              : alert === "next"
+                ? "bg-amber-100 text-amber-900"
+                : "bg-blue-50 text-blue-900"
           }`}
         >
           <BellRing className="h-5 w-5 shrink-0" />
           <p className="flex-1">
             {alert === "called"
-              ? "It's your turn! Please proceed now."
-              : "You're next! Please get ready."}
+              ? t("alertCalled")
+              : alert === "next"
+                ? t("alertNext")
+                : t("alertSoon", { n: ahead ?? SOON_AHEAD })}
           </p>
           <button
             type="button"
             onClick={dismiss}
             className="rounded-lg bg-white/25 px-3 py-1 text-xs font-bold hover:bg-white/40"
           >
-            OK
+            {t("ok")}
           </button>
         </div>
       )}
@@ -322,21 +359,16 @@ export function TurnAlertBanner({
         ) : (
           <BellOff className="h-4 w-4" />
         )}
-        {enabled ? "Sound alerts on" : "Turn on sound alerts"}
+        {enabled ? t("soundOn") : t("soundOff")}
       </button>
       {needsInstall && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-          <strong>iPhone:</strong> to get alerts when this page is closed or
-          your phone is asleep, tap the <strong>Share</strong> button, choose{" "}
-          <strong>Add to Home Screen</strong>, then open AlimaCare from your
-          home screen and turn on alerts there.
+          {t("iosHint")}
         </p>
       )}
       {enabled && !needsInstall && (
         <p className="text-center text-xs text-gray-400">
-          {background
-            ? "You will also be notified even if you leave this page. Alerts stop automatically when your visit is complete."
-            : "Keep this page open to hear alerts. Allow notifications to be alerted when you leave the page."}
+          {background ? t("bgOn") : t("bgOff")}
         </p>
       )}
     </div>

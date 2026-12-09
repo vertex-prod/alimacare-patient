@@ -88,8 +88,30 @@ Create `.env.local` in the project root:
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`   | Public | VAPID public key for web push         |
 | `VAPID_PRIVATE_KEY`              | Server | VAPID private key for web push        |
 | `VAPID_SUBJECT`                  | Server | VAPID contact (`mailto:` or URL)      |
+| `SEMAPHORE_API_KEY`              | Server | Semaphore key; enables SMS alerts     |
+| `SEMAPHORE_SENDER_NAME`          | Server | Optional approved SMS sender name     |
+| `CRON_SECRET`                    | Server | Protects `/api/cron/reminders`        |
+| `NEXT_PUBLIC_SITE_URL`           | Public | Site URL used in reminder SMS links   |
 | `GEMINI_API_KEY`                 | Server | Gemini API key                        |
 | `GEMINI_MODEL`                   | Server | Gemini model name                     |
+
+### Patient self-service (migration `010`)
+
+Run `database/migrations/010_patient_self_service.sql` **before** deploying this
+version. The staff queue and the alerts read the new columns.
+
+- **"3 people ahead" alert:** push and SMS, sent once per visit.
+- **I'm here / running late:** buttons on the ticket page; staff see a badge.
+- **Learned wait time:** average real consultation length per department.
+- **Cancel / reschedule:** tickets cancel from the status page; appointments at
+  `/appointment/manage` (reference + the booking mobile number).
+- **Languages:** English, Filipino, Cebuano, Hiligaynon (status page and
+  appointment manage page; the intake form is English only).
+- **Feedback:** 1-5 rating after a completed visit, summarised on the staff
+  dashboard.
+- **Appointment reminders:** call `GET /api/cron/reminders` every ~15 minutes
+  with `Authorization: Bearer $CRON_SECRET` (a day before, an hour before).
+  Needs `SEMAPHORE_API_KEY`.
 
 > **Note:** never commit `.env.local` or expose server-only keys to the client.
 

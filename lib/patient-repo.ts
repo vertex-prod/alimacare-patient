@@ -254,7 +254,13 @@ interface TicketStatusRow {
   assigned_doctor: string | null;
   completed_time: string | null;
   patients_ahead: number | null;
+  avg_service_minutes?: number | null;
+  presence_signal?: PublicPatient["presenceSignal"] | null;
+  has_feedback?: boolean;
 }
+
+/** Fallback minutes per patient until enough real visits are recorded. */
+const DEFAULT_SERVICE_MINUTES = 10;
 
 /**
  * Public ticket lookup. Goes through the get_ticket_status() database
@@ -275,9 +281,12 @@ export async function getPatientById(
   const isBeingServed = row.status === "CALLED" || row.status === "ONGOING";
   const patientsAhead = row.patients_ahead ?? undefined;
 
+  // Staff-set estimate wins; otherwise people ahead x the department's real
+  // average consultation length (falls back to a default until it is known).
+  const perPatient = row.avg_service_minutes ?? DEFAULT_SERVICE_MINUTES;
   const estimatedWaitMinutes =
     row.estimated_wait_minutes ??
-    (patientsAhead !== undefined ? patientsAhead * 10 : undefined);
+    (patientsAhead !== undefined ? patientsAhead * perPatient : undefined);
 
   return {
     patientId: row.patient_id,
@@ -298,6 +307,10 @@ export async function getPatientById(
     patientsAhead,
     assignedDoctor: row.assigned_doctor ?? undefined,
     completedTime: row.completed_time ?? undefined,
+    presenceSignal: row.presence_signal ?? undefined,
+    hasFeedback: row.has_feedback ?? undefined,
+    waitIsLearned:
+      row.estimated_wait_minutes == null && row.avg_service_minutes != null,
   };
 }
 

@@ -17,6 +17,7 @@ import {
   PRIORITY_LANE_LABELS,
 } from "@/lib/intake-labels";
 import { Logo } from "@/components/ui/Logo";
+import { useI18n } from "@/lib/i18n";
 import type { AppointmentBooking } from "@/lib/types";
 
 function formatDayParts(date: string) {
@@ -51,6 +52,8 @@ export function AppointmentTicket({
   booking: AppointmentBooking;
   onReset: () => void;
 }) {
+  const { t } = useI18n();
+
   return (
     <main className="relative min-h-dvh overflow-hidden bg-[#f3f7fc] px-4 py-8 sm:px-6 lg:px-8">
       <div
@@ -190,6 +193,15 @@ export function AppointmentTicket({
         Please arrive 15 minutes early and bring a valid ID. If you cannot make
         it, call reception with your reference number so the slot can be
         released.
+      </p>
+
+      <p className="mt-3 text-center text-sm">
+        <Link
+          href={`/appointment/manage?ref=${encodeURIComponent(booking.reference)}`}
+          className="font-semibold text-medical-blue hover:underline"
+        >
+          {t("mgLink")}
+        </Link>
       </p>
 
       <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">

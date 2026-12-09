@@ -1,16 +1,16 @@
 "use client";
 
 import { TurnAlertBanner, useTurnAlert } from "@/components/patient/TurnAlert";
+import { TicketActions } from "@/components/patient/TicketActions";
+import { FeedbackCard } from "@/components/patient/FeedbackCard";
+import { LanguageSwitcher, useI18n, type MessageKey } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/Badge";
 import { Hourglass, CheckCircle, ArrowLeft } from "lucide-react";
-import {
-  departmentLabel,
-  VISIT_PURPOSE_LABELS,
-} from "@/lib/intake-labels";
+import { departmentLabel } from "@/lib/intake-labels";
 import type { AppointmentStatus, PublicPatient } from "@/lib/types";
 
 const TERMINAL_STATUSES: AppointmentStatus[] = [
@@ -20,20 +20,9 @@ const TERMINAL_STATUSES: AppointmentStatus[] = [
   "ARCHIVED",
 ];
 
-const statusLabels: Record<string, string> = {
-  PENDING_RECEPTION: "Please Stand By",
-  APPROVED: "Approved",
-  WAITING: "Waiting for Doctor",
-  CALLED: "Your Turn!",
-  ONGOING: "Consultation in Progress",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-  NO_SHOW: "No Show",
-  ARCHIVED: "Archived",
-};
-
 export function PatientStatusClient({ patientId }: { patientId: string }) {
   const router = useRouter();
+  const { t } = useI18n();
 
   const [patient, setPatient] = useState<PublicPatient | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,7 +99,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
       <main className="min-h-dvh flex items-center justify-center">
         <div className="text-center">
           <Hourglass className="w-12 h-12 text-medical-blue mx-auto mb-4 animate-spin" />
-          <p className="text-gray-600">Loading patient status…</p>
+          <p className="text-gray-600">{t("loading")}</p>
         </div>
       </main>
     );
@@ -120,9 +109,9 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
     return (
       <main className="min-h-dvh flex items-center justify-center px-4">
         <Card className="p-6 text-center">
-          <p className="text-red-600">Patient not found.</p>
+          <p className="text-red-600">{t("notFound")}</p>
           <Button onClick={() => router.push("/patient")} className="mt-4">
-            Go to Registration
+            {t("goRegistration")}
           </Button>
         </Card>
       </main>
@@ -134,14 +123,14 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
       <main className="min-h-dvh flex items-center justify-center px-4">
         <Card className="p-6 text-center">
           <p className="text-red-600">
-            {error ?? "We could not load this patient record."}
+            {error ?? t("loadFailed")}
           </p>
           <div className="mt-4 flex justify-center gap-3">
             <Button onClick={() => setReloadKey((key) => key + 1)}>
-              Try Again
+              {t("tryAgain")}
             </Button>
             <Button onClick={() => router.push("/patient")} variant="outline">
-              Go to Registration
+              {t("goRegistration")}
             </Button>
           </div>
         </Card>
@@ -149,11 +138,11 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
     );
   }
 
-  const currentStatus = statusLabels[patient.status] ?? patient.status;
+  const currentStatus = t(`st_${patient.status}` as MessageKey);
   const hasQueue = Boolean(patient.queueNumber);
   const positionLabel =
     patient.queuePosition === 0
-      ? "Now serving"
+      ? t("nowServing")
       : patient.queuePosition !== undefined
         ? String(patient.queuePosition)
         : "—";
@@ -162,34 +151,37 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
     <main className="min-h-dvh flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg space-y-6">
         <Card className="p-6">
+          <div className="mb-2 flex justify-end">
+            <LanguageSwitcher />
+          </div>
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
               {patient.fullName}
             </h2>
             <p className="text-sm text-gray-500">
-              Patient ID: {patient.patientId}
+              {t("patientId")}: {patient.patientId}
             </p>
           </div>
 
           {error && (
             <p className="mb-4 rounded-lg bg-orange-light px-3 py-2 text-sm text-orange-dark">
-              {error} Retrying automatically…
+              {error} {t("retrying")}
             </p>
           )}
 
           <div className="space-y-4">
             <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-              <span className="text-sm font-medium text-gray-700">Status</span>
+              <span className="text-sm font-medium text-gray-700">{t("status")}</span>
               <StatusBadge status={patient.status} />
             </div>
 
             {patient.visitPurpose && (
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                 <span className="text-sm font-medium text-gray-700">
-                  Visit type
+                  {t("visitType")}
                 </span>
                 <span className="text-sm font-semibold text-gray-900">
-                  {VISIT_PURPOSE_LABELS[patient.visitPurpose]}
+                  {t(`visit_${patient.visitPurpose}` as MessageKey)}
                 </span>
               </div>
             )}
@@ -197,7 +189,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
             {patient.department && (
               <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                 <span className="text-sm font-medium text-gray-700">
-                  Department
+                  {t("department")}
                 </span>
                 <span className="text-sm font-semibold text-gray-900">
                   {departmentLabel(patient.department)}
@@ -215,8 +207,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
               <div className="text-center py-4">
                 <Hourglass className="w-8 h-8 text-orange-500 mx-auto mb-2" />
                 <p className="text-sm text-gray-600">
-                  Reception is reviewing your intake and confirming your
-                  lane…
+                  {t("reviewing")}
                 </p>
               </div>
             )}
@@ -224,28 +215,28 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
             {hasQueue && (
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 bg-blue-50 rounded-lg text-center">
-                  <p className="text-xs text-gray-600">Ticket Number</p>
+                  <p className="text-xs text-gray-600">{t("ticketNumber")}</p>
                   <p className="text-2xl font-bold text-medical-blue">
                     {patient.queueNumber}
                   </p>
                 </div>
                 <div className="p-3 bg-green-50 rounded-lg text-center">
-                  <p className="text-xs text-gray-600">Position</p>
+                  <p className="text-xs text-gray-600">{t("position")}</p>
                   <p className="text-2xl font-bold text-green-700">
                     {positionLabel}
                   </p>
                 </div>
                 <div className="p-3 bg-gray-50 rounded-lg text-center">
-                  <p className="text-xs text-gray-600">People Ahead</p>
+                  <p className="text-xs text-gray-600">{t("peopleAhead")}</p>
                   <p className="text-lg font-bold text-gray-900">
                     {patient.patientsAhead ?? "—"}
                   </p>
                 </div>
                 <div className="p-3 bg-gray-50 rounded-lg text-center">
-                  <p className="text-xs text-gray-600">Est. Wait</p>
+                  <p className="text-xs text-gray-600">{t("estWait")}</p>
                   <p className="text-lg font-bold text-gray-900">
                     {patient.estimatedWaitMinutes !== undefined
-                      ? `${patient.estimatedWaitMinutes} min`
+                      ? t("minutes", { n: patient.estimatedWaitMinutes })
                       : "—"}
                   </p>
                 </div>
@@ -254,7 +245,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
 
             {hasQueue && patient.assignedRoom && (
               <div className="p-3 bg-green-50 rounded-lg text-center">
-                <p className="text-xs text-gray-600">Room</p>
+                <p className="text-xs text-gray-600">{t("room")}</p>
                 <p className="text-lg font-bold text-green-700">
                   {patient.assignedRoom}
                 </p>
@@ -269,7 +260,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
               <div className="p-3 bg-green-100 rounded-lg text-center">
                 <CheckCircle className="w-6 h-6 text-green-600 mx-auto mb-1" />
                 <p className="text-green-800 font-medium">
-                  Please proceed to Room {patient.assignedRoom ?? "—"}
+                  {t("proceedToRoom", { room: patient.assignedRoom ?? "—" })}
                 </p>
               </div>
             )}
@@ -277,14 +268,34 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
             {patient.status === "ONGOING" && (
               <div className="p-3 bg-medical-blue-light/50 rounded-lg text-center">
                 <p className="text-medical-blue-dark font-medium">
-                  Consultation in Progress
+                  {t("st_ONGOING")}
                 </p>
               </div>
             )}
 
+            {patient.status === "CANCELLED" && (
+              <p className="rounded-xl bg-gray-50 p-3 text-center text-sm text-gray-600">
+                {t("cancelledMsg")}
+              </p>
+            )}
+
+            <TicketActions
+              patientId={patientId}
+              status={patient.status}
+              presenceSignal={patient.presenceSignal}
+              onChanged={() => setReloadKey((key) => key + 1)}
+            />
+
+            {patient.status === "COMPLETED" && (
+              <FeedbackCard
+                patientId={patientId}
+                alreadySent={Boolean(patient.hasFeedback)}
+              />
+            )}
+
             {patient.assignedDoctor && (
               <div className="p-3 bg-gray-50 rounded-lg">
-                <p className="text-xs text-gray-600">Assigned Doctor</p>
+                <p className="text-xs text-gray-600">{t("assignedDoctor")}</p>
                 <p className="text-sm font-medium text-gray-900">
                   {patient.assignedDoctor}
                 </p>
@@ -293,7 +304,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
 
             {patient.completedTime && (
               <div className="p-3 bg-gray-50 rounded-lg">
-                <p className="text-xs text-gray-600">Completed At</p>
+                <p className="text-xs text-gray-600">{t("completedAt")}</p>
                 <p className="text-sm font-medium text-gray-900">
                   {new Date(patient.completedTime).toLocaleString()}
                 </p>
@@ -308,13 +319,13 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
               className="flex-1"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Registration
+              {t("backToRegistration")}
             </Button>
           </div>
 
           {!TERMINAL_STATUSES.includes(patient.status) && (
             <p className="mt-4 text-center text-xs text-gray-400">
-              This page refreshes automatically every 5 seconds.
+              {t("autoRefresh")}
             </p>
           )}
         </Card>
