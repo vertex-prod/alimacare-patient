@@ -17,7 +17,6 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardList,
-  Clock3,
   CreditCard,
   FlaskConical,
   Loader2,
@@ -1079,12 +1078,7 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
               <ArrowLeft className="h-3.5 w-3.5" />
               Walk-in intake
             </Link>
-          ) : (
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-gray-600 shadow-sm">
-              <Clock3 className="h-3.5 w-3.5" />
-              About 2 minutes to complete
-            </p>
-          )}
+          ) : null}
         </header>
 
         <section className="min-w-0 rounded-[2rem] border border-white/70 bg-white/90 p-5 shadow-xl shadow-slate-200/60 backdrop-blur sm:p-8">
@@ -1106,10 +1100,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                       : "One quick question helps us show only the fields you need."}
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-green-light px-3 py-1 text-xs font-semibold text-soft-green-dark">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Secure intake
-                </span>
               </div>
 
               <div className="mt-7">
