@@ -150,26 +150,6 @@ const INITIAL_FORM: FormState = {
   consentGiven: false,
 };
 
-const ROLE_OPTIONS: Array<{
-  value: RespondentRole;
-  title: string;
-  description: string;
-  icon: LucideIcon;
-}> = [
-  {
-    value: "self",
-    title: "Self",
-    description: "I am the patient filling out my own details.",
-    icon: User,
-  },
-  {
-    value: "guardian",
-    title: "Guardian / Companion",
-    description: "I am filling this out for someone else.",
-    icon: Users,
-  },
-];
-
 const PURPOSE_OPTIONS: Array<{
   value: VisitPurpose;
   title: string;
@@ -619,7 +599,9 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
   const isAppointment = mode === "appointment";
   const draftKey = DRAFT_KEYS[mode];
   const [step, setStep] = useState<Step>("router");
-  const [role, setRole] = useState<RespondentRole | null>(null);
+  // Everyone fills the form as themselves; the "who is filling this out"
+  // question was removed.
+  const [role, setRole] = useState<RespondentRole | null>("self");
   const [purpose, setPurpose] = useState<VisitPurpose | null>(null);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [created, setCreated] = useState<Patient | null>(null);
@@ -644,7 +626,7 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
         const raw = sessionStorage.getItem(draftKey);
         if (raw) {
           const draft = JSON.parse(raw) as Draft;
-          setRole(draft.role);
+          setRole(draft.role ?? "self");
           setPurpose(draft.purpose);
           setForm({ ...INITIAL_FORM, ...draft.form });
           setCreated(draft.created);
@@ -796,7 +778,7 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
     setIntake(null);
     setBooking(null);
     setStep("router");
-    setRole(null);
+    setRole("self");
     setPurpose(null);
     setForm(INITIAL_FORM);
     setError(null);
@@ -1121,38 +1103,13 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                   <p className="mt-1 text-sm text-gray-500">
                     {isAppointment
                       ? "Answer the same questions as a walk-in, then choose a doctor, date, and time."
-                      : "Two quick questions help us show only the fields you need."}
+                      : "One quick question helps us show only the fields you need."}
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-green-light px-3 py-1 text-xs font-semibold text-soft-green-dark">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Secure intake
                 </span>
-              </div>
-
-              <div className="mt-7">
-                <h3 className="text-sm font-semibold text-gray-900">
-                  Who is filling out this form?
-                </h3>
-                <p className="mt-0.5 text-xs text-gray-400">
-                  This changes whose details we ask for first.
-                </p>
-                <div
-                  role="radiogroup"
-                  aria-label="Who is filling out this form?"
-                  className="mt-3 grid gap-3 sm:grid-cols-2"
-                >
-                  {ROLE_OPTIONS.map((option) => (
-                    <ChoiceCard
-                      key={option.value}
-                      selected={role === option.value}
-                      onSelect={() => setRole(option.value)}
-                      icon={option.icon}
-                      title={option.title}
-                      description={option.description}
-                    />
-                  ))}
-                </div>
               </div>
 
               <div className="mt-7">
