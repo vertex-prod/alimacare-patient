@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, BellOff, BellRing } from "lucide-react";
+import { BellRing, ShieldCheck } from "lucide-react";
 import type { AppointmentStatus } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
 
@@ -10,8 +10,12 @@ const SOON_AHEAD = 3;
 
 type Alert = "soon" | "next" | "called" | null;
 
-/** Sound is on by default; this flag is set only if the patient mutes it. */
+/** Set when the patient taps Allow; the permission card never shows again. */
+const ALLOW_KEY = "alimacare:alerts-allowed";
+/** Set only if the patient turns alerts off. */
 const MUTE_KEY = "alimacare:sound-muted";
+/** "Not now" hides the card for this visit only. */
+const LATER_KEY = "alimacare:alerts-later";
 
 type AudioCtor = typeof AudioContext;
 
@@ -121,6 +125,8 @@ export function useTurnAlert(
 ) {
   const [enabled, setEnabled] = useState(true);
   const [audioReady, setAudioReady] = useState(false);
+  const [allowed, setAllowed] = useState(false);
+  const [later, setLater] = useState(false);
   const [background, setBackground] = useState(false);
   const [needsInstall, setNeedsInstall] = useState(false);
 
@@ -167,18 +173,21 @@ export function useTurnAlert(
     return ctx;
   }, []);
 
-  // Respect a mute the patient chose earlier on this device.
+  // Remember the patient's earlier choices on this device.
   useEffect(() => {
     queueMicrotask(() => {
       if (localStorage.getItem(MUTE_KEY) === "1") setEnabled(false);
+      if (localStorage.getItem(ALLOW_KEY) === "1") setAllowed(true);
+      if (sessionStorage.getItem(LATER_KEY) === "1") setLater(true);
     });
   }, []);
 
   const finished = status !== undefined && TERMINAL.includes(status);
 
-  // Unlock audio (and ask for background notifications) on the first touch.
-  // If the page was reached after a tap (for example from the registration
-  // form) the browser may already allow sound, so try right away too.
+  // Unlock audio on the first touch. If the page was reached after a tap (for
+  // example from the registration form) the browser may already allow sound,
+  // so try right away too. Notification permission is only asked for from the
+  // Allow button, never out of the blue.
   useEffect(() => {
     if (!enabled || finished) return;
 
@@ -188,7 +197,6 @@ export function useTurnAlert(
 
     const unlock = () => {
       ensureContext();
-      if (patientRef) void enablePush(patientRef).then((ok) => setBackground(ok));
     };
     const events = ["pointerdown", "touchstart", "keydown"] as const;
     for (const name of events) {
@@ -197,7 +205,7 @@ export function useTurnAlert(
     return () => {
       for (const name of events) window.removeEventListener(name, unlock);
     };
-  }, [enabled, finished, patientRef, ensureContext]);
+  }, [enabled, finished, ensureContext]);
 
   const fire = useCallback(
     (kind: Exclude<Alert, null>) => {
@@ -281,6 +289,7 @@ export function useTurnAlert(
   useEffect(() => {
     if (
       !enabled ||
+      !allowed ||
       !patientRef ||
       finished ||
       typeof Notification === "undefined" ||
@@ -289,26 +298,33 @@ export function useTurnAlert(
       return;
     }
     void enablePush(patientRef).then((ok) => setBackground(ok));
-  }, [enabled, patientRef, finished]);
+  }, [enabled, allowed, patientRef, finished]);
 
-  // The bell is a mute switch: sound and background alerts are on by default.
-  const toggle = () => {
-    if (enabled) {
-      stopRepeat();
-      localStorage.setItem(MUTE_KEY, "1");
-      void disablePush();
-      setBackground(false);
-      setEnabled(false);
-      return;
-    }
+  // Patient taps Allow (or Turn on): unlock sound and ask for notifications.
+  const allow = () => {
+    localStorage.setItem(ALLOW_KEY, "1");
     localStorage.removeItem(MUTE_KEY);
+    setAllowed(true);
+    setEnabled(true);
     const ctx = ensureContext();
     if (ctx) playTones(ctx, [659, 880]); // confirmation chime
-    setEnabled(true);
 
     if (patientRef) {
       void enablePush(patientRef).then((ok) => setBackground(ok));
     }
+  };
+
+  const turnOff = () => {
+    stopRepeat();
+    localStorage.setItem(MUTE_KEY, "1");
+    void disablePush();
+    setBackground(false);
+    setEnabled(false);
+  };
+
+  const notNow = () => {
+    sessionStorage.setItem(LATER_KEY, "1");
+    setLater(true);
   };
 
   const dismiss = () => {
@@ -318,10 +334,14 @@ export function useTurnAlert(
 
   return {
     enabled,
+    allowed,
+    later,
     background,
     needsInstall,
     audioReady,
-    toggle,
+    allow,
+    turnOff,
+    notNow,
     alert,
     dismiss,
     ahead: patientsAhead,
@@ -330,15 +350,21 @@ export function useTurnAlert(
 
 export function TurnAlertBanner({
   enabled,
+  allowed,
+  later,
   background,
   needsInstall,
-  audioReady,
-  toggle,
+  allow,
+  turnOff,
+  notNow,
   alert,
   dismiss,
   ahead,
 }: ReturnType<typeof useTurnAlert>) {
   const { t } = useI18n();
+
+  const active = enabled && allowed;
+  const showPrompt = enabled && !allowed && !later;
 
   return (
     <div className="space-y-2">
@@ -370,35 +396,79 @@ export function TurnAlertBanner({
           </button>
         </div>
       )}
-      <button
-        type="button"
-        onClick={toggle}
-        aria-pressed={enabled}
-        className={`flex w-full items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-semibold transition ${
-          enabled
-            ? "border-green-200 bg-green-50 text-green-700"
-            : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-        }`}
-      >
-        {enabled ? (
-          <Bell className="h-4 w-4" />
-        ) : (
-          <BellOff className="h-4 w-4" />
-        )}
-        {enabled ? t("soundOn") : t("soundOff")}
-      </button>
+
+      {showPrompt && (
+        <section
+          aria-labelledby="alert-prompt-title"
+          className="rounded-2xl border border-medical-blue/20 bg-white p-4 shadow-sm"
+        >
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-medical-blue-light text-medical-blue-dark">
+              <BellRing className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h3
+                id="alert-prompt-title"
+                className="text-sm font-semibold text-gray-900"
+              >
+                {t("alertPromptTitle")}
+              </h3>
+              <p className="mt-0.5 text-xs leading-5 text-gray-500">
+                {t("alertPromptBody")}
+              </p>
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={allow}
+              className="rounded-xl bg-medical-blue px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-medical-blue-dark"
+            >
+              {t("alertAllow")}
+            </button>
+            <button
+              type="button"
+              onClick={notNow}
+              className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
+            >
+              {t("alertLater")}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!showPrompt && (
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-3 py-2 text-xs">
+          <span
+            className={`flex items-center gap-1.5 font-semibold ${
+              active ? "text-green-700" : "text-gray-500"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {active
+              ? t("alertsOn")
+              : enabled
+                ? t("alertsPhoneOff")
+                : t("alertsOff")}
+          </span>
+          <button
+            type="button"
+            onClick={active ? turnOff : allow}
+            className="font-semibold text-medical-blue hover:underline"
+          >
+            {active ? t("alertTurnOff") : t("alertTurnOn")}
+          </button>
+        </div>
+      )}
+
       {needsInstall && (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
           {t("iosHint")}
         </p>
       )}
-      {enabled && !needsInstall && (
+      {active && !needsInstall && (
         <p className="text-center text-xs text-gray-400">
-          {!audioReady
-            ? t("soundTapHint")
-            : background
-              ? t("bgOn")
-              : t("bgOff")}
+          {background ? t("bgOn") : t("bgOff")}
         </p>
       )}
     </div>
