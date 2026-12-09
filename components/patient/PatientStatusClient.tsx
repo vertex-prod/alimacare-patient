@@ -3,6 +3,7 @@
 import { TurnAlertBanner, useTurnAlert } from "@/components/patient/TurnAlert";
 import { TicketActions } from "@/components/patient/TicketActions";
 import { FeedbackCard } from "@/components/patient/FeedbackCard";
+import { StatusSkeleton } from "@/components/patient/StatusSkeleton";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -95,14 +96,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
   );
 
   if (loading) {
-    return (
-      <main className="min-h-dvh flex items-center justify-center">
-        <div className="text-center">
-          <Hourglass className="w-12 h-12 text-medical-blue mx-auto mb-4 animate-spin" />
-          <p className="text-gray-600">{t("loading")}</p>
-        </div>
-      </main>
-    );
+    return <StatusSkeleton label={t("loading")} />;
   }
 
   if (notFound) {
