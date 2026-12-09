@@ -22,7 +22,6 @@ import {
   MapPin,
   PenLine,
   Phone,
-  ShieldCheck,
   Siren,
   Stethoscope,
   User,
@@ -1063,10 +1062,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                     required.
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-green-light px-3 py-1 text-xs font-semibold text-soft-green-dark">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Secure form
-                </span>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
@@ -2264,7 +2259,7 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                         <span>
                           Save these details on this device for next time{" "}
                           <span className="text-gray-400">
-                            (untick if this is a shared or public phone)
+                            (unclick if this is a shared or public phone)
                           </span>
                         </span>
                       </label>
