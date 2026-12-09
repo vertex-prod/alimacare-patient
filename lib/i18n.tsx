@@ -63,6 +63,7 @@ const en = {
   ok: "OK",
   soundOn: "Sound alerts on",
   soundOff: "Turn on sound alerts",
+  soundTapHint: "Tap anywhere on this page once to allow sound alerts.",
   iosHint:
     "iPhone: to get alerts when this page is closed or your phone is asleep, tap Share, choose Add to Home Screen, then open AlimaCare from your home screen and turn on alerts there.",
   bgOn: "You will also be notified even if you leave this page. Alerts stop automatically when your visit is complete.",
@@ -173,6 +174,7 @@ const fil: Messages = {
   ok: "OK",
   soundOn: "Naka-on ang sound alert",
   soundOff: "I-on ang sound alert",
+  soundTapHint: "Pindutin kahit saan sa pahinang ito nang isang beses para payagan ang sound alert.",
   iosHint:
     "iPhone: para makatanggap ng alerto kahit sarado ang pahinang ito o naka-sleep ang telepono, pindutin ang Share, piliin ang Add to Home Screen, buksan ang AlimaCare mula sa home screen, at i-on ang mga alerto roon.",
   bgOn: "Aabisuhan ka pa rin kahit umalis ka sa pahinang ito. Awtomatikong titigil ang mga alerto kapag tapos na ang iyong bisita.",
@@ -277,6 +279,7 @@ const ceb: Messages = {
   ok: "OK",
   soundOn: "Naka-on ang sound alert",
   soundOff: "I-on ang sound alert",
+  soundTapHint: "I-tap bisan asa niini nga panid kausa aron mapaandar ang sound alert.",
   iosHint:
     "iPhone: aron makadawat og alerto bisan sirado kini nga panid o natulog ang telepono, i-tap ang Share, pilia ang Add to Home Screen, ablihi ang AlimaCare gikan sa home screen, ug i-on ang mga alerto didto.",
   bgOn: "Pahibaloan ka gihapon bisan mobiya ka sa kini nga panid. Awtomatikong mohunong ang mga alerto kung humana na ang imong pagbisita.",
@@ -382,6 +385,7 @@ const hil: Messages = {
   ok: "OK",
   soundOn: "Naka-on ang sound alert",
   soundOff: "I-on ang sound alert",
+  soundTapHint: "I-tap bisan diin sa sini nga pahina isa ka beses agud mag-andar ang sound alert.",
   iosHint:
     "iPhone: agud makabaton sang alerto bisan sirado ini nga pahina ukon natulog ang telepono, i-tap ang Share, pilia ang Add to Home Screen, buksi ang AlimaCare halin sa home screen, kag i-on ang mga alerto didto.",
   bgOn: "Pahibaluan ka pa man bisan maghalin ka sa sini nga pahina. Awtomatiko nga mag-untat ang mga alerto kon tapos na ang imo pagbisita.",

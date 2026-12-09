@@ -10,7 +10,8 @@ const SOON_AHEAD = 3;
 
 type Alert = "soon" | "next" | "called" | null;
 
-const STORAGE_KEY = "alimacare:sound-alerts";
+/** Sound is on by default; this flag is set only if the patient mutes it. */
+const MUTE_KEY = "alimacare:sound-muted";
 
 type AudioCtor = typeof AudioContext;
 
@@ -108,15 +109,18 @@ function playTones(ctx: AudioContext, notes: number[], gap = 0.4) {
 /**
  * Alerts the patient when they are next in line ("next") and when they are
  * called ("called"). Fires only on a change seen while the page is open, so a
- * refresh never replays an old alert. Browsers only allow sound after a tap,
- * so the patient turns it on once with the bell button.
+ * refresh never replays an old alert. Sound is on by default. Browsers only
+ * allow audio after the person has touched the page, so it unlocks itself on
+ * the first tap, click or key press anywhere (the registration form already
+ * gives one). The bell button is now only a mute switch.
  */
 export function useTurnAlert(
   status: AppointmentStatus | undefined,
   patientsAhead: number | undefined,
   patientRef: string | undefined
 ) {
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [audioReady, setAudioReady] = useState(false);
   const [background, setBackground] = useState(false);
   const [needsInstall, setNeedsInstall] = useState(false);
 
@@ -151,26 +155,49 @@ export function useTurnAlert(
     if (!ctxRef.current) {
       const Ctor = getAudioCtor();
       if (!Ctor) return null;
-      ctxRef.current = new Ctor();
+      const created = new Ctor();
+      created.addEventListener("statechange", () =>
+        setAudioReady(created.state === "running")
+      );
+      ctxRef.current = created;
     }
-    if (ctxRef.current.state === "suspended") void ctxRef.current.resume();
-    return ctxRef.current;
+    const ctx = ctxRef.current;
+    if (ctx.state === "suspended") void ctx.resume();
+    setAudioReady(ctx.state === "running");
+    return ctx;
   }, []);
 
-  // Remember the choice for this tab; audio itself still needs a fresh tap.
+  // Respect a mute the patient chose earlier on this device.
   useEffect(() => {
     queueMicrotask(() => {
-      if (sessionStorage.getItem(STORAGE_KEY) === "1") setEnabled(true);
+      if (localStorage.getItem(MUTE_KEY) === "1") setEnabled(false);
     });
   }, []);
 
-  // After a refresh the browser re-locks audio: unlock on the first tap.
+  const finished = status !== undefined && TERMINAL.includes(status);
+
+  // Unlock audio (and ask for background notifications) on the first touch.
+  // If the page was reached after a tap (for example from the registration
+  // form) the browser may already allow sound, so try right away too.
   useEffect(() => {
-    if (!enabled) return;
-    const unlock = () => ensureContext();
-    window.addEventListener("pointerdown", unlock, { once: true });
-    return () => window.removeEventListener("pointerdown", unlock);
-  }, [enabled, ensureContext]);
+    if (!enabled || finished) return;
+
+    queueMicrotask(() => {
+      ensureContext();
+    });
+
+    const unlock = () => {
+      ensureContext();
+      if (patientRef) void enablePush(patientRef).then((ok) => setBackground(ok));
+    };
+    const events = ["pointerdown", "touchstart", "keydown"] as const;
+    for (const name of events) {
+      window.addEventListener(name, unlock, { once: true, passive: true });
+    }
+    return () => {
+      for (const name of events) window.removeEventListener(name, unlock);
+    };
+  }, [enabled, finished, patientRef, ensureContext]);
 
   const fire = useCallback(
     (kind: Exclude<Alert, null>) => {
@@ -250,40 +277,37 @@ export function useTurnAlert(
     }
   }, [status]);
 
-  // Re-attach after a refresh if the patient already allowed notifications.
+  // Re-attach background alerts if notifications are already allowed.
   useEffect(() => {
     if (
+      !enabled ||
       !patientRef ||
+      finished ||
       typeof Notification === "undefined" ||
-      Notification.permission !== "granted" ||
-      localStorage.getItem(STORAGE_KEY) !== patientRef ||
-      (status && TERMINAL.includes(status))
+      Notification.permission !== "granted"
     ) {
       return;
     }
     void enablePush(patientRef).then((ok) => setBackground(ok));
-  }, [patientRef, status]);
+  }, [enabled, patientRef, finished]);
 
+  // The bell is a mute switch: sound and background alerts are on by default.
   const toggle = () => {
     if (enabled) {
       stopRepeat();
-      sessionStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem(MUTE_KEY, "1");
       void disablePush();
       setBackground(false);
       setEnabled(false);
       return;
     }
+    localStorage.removeItem(MUTE_KEY);
     const ctx = ensureContext();
     if (ctx) playTones(ctx, [659, 880]); // confirmation chime
-    sessionStorage.setItem(STORAGE_KEY, "1");
     setEnabled(true);
 
     if (patientRef) {
-      void enablePush(patientRef).then((ok) => {
-        setBackground(ok);
-        if (ok) localStorage.setItem(STORAGE_KEY, patientRef);
-      });
+      void enablePush(patientRef).then((ok) => setBackground(ok));
     }
   };
 
@@ -296,6 +320,7 @@ export function useTurnAlert(
     enabled,
     background,
     needsInstall,
+    audioReady,
     toggle,
     alert,
     dismiss,
@@ -307,6 +332,7 @@ export function TurnAlertBanner({
   enabled,
   background,
   needsInstall,
+  audioReady,
   toggle,
   alert,
   dismiss,
@@ -368,7 +394,11 @@ export function TurnAlertBanner({
       )}
       {enabled && !needsInstall && (
         <p className="text-center text-xs text-gray-400">
-          {background ? t("bgOn") : t("bgOff")}
+          {!audioReady
+            ? t("soundTapHint")
+            : background
+              ? t("bgOn")
+              : t("bgOff")}
         </p>
       )}
     </div>
