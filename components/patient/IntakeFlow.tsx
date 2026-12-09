@@ -49,10 +49,7 @@ import { Logo } from "@/components/ui/Logo";
 import { IntakeTicket } from "@/components/patient/IntakeTicket";
 import { AppointmentSchedule } from "@/components/patient/AppointmentSchedule";
 import { AppointmentTicket } from "@/components/patient/AppointmentTicket";
-import {
-  PAYMENT_TYPE_LABELS,
-  VISIT_PURPOSE_LABELS,
-} from "@/lib/intake-labels";
+import { PAYMENT_TYPE_LABELS } from "@/lib/intake-labels";
 import type {
   AppointmentBooking,
   CivilStatus,
@@ -1062,31 +1059,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                     required.
                   </p>
                 </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
-                  {isGuardian ? (
-                    <Users className="h-3.5 w-3.5" />
-                  ) : (
-                    <User className="h-3.5 w-3.5" />
-                  )}
-                  {isGuardian ? "Guardian / companion" : "Self"}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                    isEmergency
-                      ? "bg-red-light text-red-dark"
-                      : "bg-medical-blue-light text-medical-blue-dark"
-                  }`}
-                >
-                  {isEmergency ? (
-                    <Siren className="h-3.5 w-3.5" />
-                  ) : (
-                    <ClipboardList className="h-3.5 w-3.5" />
-                  )}
-                  {purpose ? VISIT_PURPOSE_LABELS[purpose] : ""}
-                </span>
               </div>
 
               {isEmergency && (
