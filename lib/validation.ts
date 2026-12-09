@@ -445,11 +445,8 @@ export function parseCreatePatientInput(
     }
   }
 
+  // The signature pad was removed; accept one only if an older client sends it.
   const signatureData = parseSignature(input.signatureData);
-
-  if (!isEmergency && !signatureData) {
-    throw new Error("Please add your signature before submitting.");
-  }
 
   const consentGiven = parseBoolean(input.consentGiven) === true;
 

@@ -3,7 +3,6 @@
 import {
   useEffect,
   useMemo,
-  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -48,10 +47,6 @@ import {
   sanitizePhone,
 } from "@/lib/input-rules";
 import { Logo } from "@/components/ui/Logo";
-import {
-  SignaturePad,
-  type SignaturePadHandle,
-} from "@/components/patient/SignaturePad";
 import { IntakeTicket } from "@/components/patient/IntakeTicket";
 import { AppointmentSchedule } from "@/components/patient/AppointmentSchedule";
 import { AppointmentTicket } from "@/components/patient/AppointmentTicket";
@@ -480,10 +475,9 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
   const [profiles, setProfiles] = useState<SavedProfile[]>([]);
   const [rememberDetails, setRememberDetails] = useState(true);
   const [appliedProfile, setAppliedProfile] = useState<string | null>(null);
-  const signatureRef = useRef<SignaturePadHandle>(null);
 
   // Restore progress after a refresh. Kept in sessionStorage (this tab only,
-  // cleared when the tab closes). The signature is intentionally not saved.
+  // cleared when the tab closes).
   useEffect(() => {
     let cancelled = false;
 
@@ -649,7 +643,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
     setPurpose(null);
     setForm(INITIAL_FORM);
     setError(null);
-    signatureRef.current?.clear();
     sessionStorage.removeItem(draftKey);
     scrollTop();
   };
@@ -708,12 +701,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
             "Please confirm that your priority lane information is true."
           );
         }
-      }
-
-      const signature = signatureRef.current?.toDataURL() ?? undefined;
-
-      if (!isEmergency && !signature) {
-        throw new Error("Please add your signature before submitting.");
       }
 
       if (form.dob) {
@@ -844,7 +831,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
         guardianIdType: isEmergency
           ? form.guardianIdType.trim() || undefined
           : undefined,
-        signatureData: signature,
         consentGiven: form.consentGiven,
       };
 
@@ -1135,8 +1121,8 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                     Welcome back. Use saved details?
                   </p>
                   <p className="mt-0.5 text-xs text-gray-500">
-                    Saved only on this device. Your signature, complaint and
-                    priority lane are always asked again.
+                    Saved only on this device. Your complaint and priority
+                    lane are always asked again.
                   </p>
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {profiles.map((profile) => {
@@ -2255,37 +2241,15 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                   <section className="space-y-4">
                     <SectionHeading
                       icon={PenLine}
-                      title="Consent & signature"
+                      title="Consent"
                       description={
                         isEmergency
                           ? "ER care / admission consent."
                           : isGuardian
-                            ? "Signing on behalf of the patient."
-                            : "Confirm and sign your intake."
+                            ? "Confirming on behalf of the patient."
+                            : "Confirm your intake."
                       }
                     />
-
-                    <div>
-                      <FieldLabel
-                        required={!isEmergency}
-                        optional={isEmergency}
-                      >
-                        {isGuardian ? "Guardian signature" : "Patient signature"}
-                      </FieldLabel>
-                      <SignaturePad ref={signatureRef} />
-                      {isEmergency && (
-                        <p className="mt-1.5 text-xs leading-5 text-orange-dark">
-                          If the patient cannot sign, staff will record verbal
-                          consent at triage.
-                        </p>
-                      )}
-                      {isGuardian && !isEmergency && (
-                        <p className="mt-1.5 text-xs leading-5 text-gray-400">
-                          By signing, you confirm you are authorized to provide
-                          information for this patient.
-                        </p>
-                      )}
-                    </div>
 
                     {!isEmergency && (
                       <label className="flex cursor-pointer items-start gap-2 text-sm text-gray-700">
