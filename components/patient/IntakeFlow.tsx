@@ -2308,10 +2308,6 @@ export function IntakeFlow({ mode = "walk_in" }: { mode?: FlowMode }) {
                       </>
                     )}
                   </button>
-                  <p className="text-center text-xs leading-5 text-gray-400">
-                    By submitting, you confirm that the information above is
-                    accurate. Your details are handled confidentially.
-                  </p>
                 </div>
               </form>
             </div>
