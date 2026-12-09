@@ -1,16 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { MapPinCheck, Clock3, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import type { AppointmentStatus, PresenceSignal } from "@/lib/types";
 
-const PRESENCE_STATUSES: AppointmentStatus[] = [
-  "PENDING_RECEPTION",
-  "APPROVED",
-  "WAITING",
-  "CALLED",
-];
 const CANCELLABLE_STATUSES: AppointmentStatus[] = [
   "PENDING_RECEPTION",
   "APPROVED",
@@ -18,18 +12,21 @@ const CANCELLABLE_STATUSES: AppointmentStatus[] = [
 ];
 
 /**
- * "I'm here" / "running late" signal and "cancel my visit", shown on the
+ * "I'm ready" signal (when the patient is next) and "cancel my visit", shown on the
  * patient's own ticket page. Both act on the ticket UUID in the page URL.
  */
 export function TicketActions({
   patientId,
   status,
   presenceSignal,
+  isNext,
   onChanged,
 }: {
   patientId: string;
   status: AppointmentStatus;
   presenceSignal?: PresenceSignal;
+  /** True when the patient is waiting with nobody ahead of them. */
+  isNext: boolean;
   onChanged: () => void;
 }) {
   const { t } = useI18n();
@@ -75,54 +72,36 @@ export function TicketActions({
     }
   };
 
-  const canSignal = PRESENCE_STATUSES.includes(status);
   const canCancel = CANCELLABLE_STATUSES.includes(status);
 
-  if (!canSignal && !canCancel) return null;
+  if (!canCancel && !(isNext && status === "WAITING") && signal !== "READY") {
+    return null;
+  }
 
   return (
     <div className="space-y-3">
-      {canSignal && (
-        <div className="rounded-xl border border-gray-200 bg-white p-3">
-          <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wide text-gray-500">
-            {t("presenceTitle")}
+      {isNext && status === "WAITING" && signal !== "READY" && (
+        <div className="rounded-xl border-2 border-green-300 bg-green-50 p-3 text-center">
+          <p className="mb-2 text-sm font-semibold text-green-800">
+            {t("readyPrompt")}
           </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => send("ARRIVED")}
-              aria-pressed={signal === "ARRIVED"}
-              className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
-                signal === "ARRIVED"
-                  ? "border-green-300 bg-green-50 text-green-700"
-                  : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-              }`}
-            >
-              <MapPinCheck className="h-4 w-4" />
-              {t("imHere")}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => send("RUNNING_LATE")}
-              aria-pressed={signal === "RUNNING_LATE"}
-              className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
-                signal === "RUNNING_LATE"
-                  ? "border-amber-300 bg-amber-50 text-amber-800"
-                  : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
-              }`}
-            >
-              <Clock3 className="h-4 w-4" />
-              {t("runningLate")}
-            </button>
-          </div>
-          {signal && (
-            <p className="mt-2 text-center text-xs text-gray-500">
-              {signal === "ARRIVED" ? t("presenceHere") : t("presenceLate")}
-            </p>
-          )}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => send("READY")}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-base font-bold text-white hover:bg-green-700 disabled:opacity-60"
+          >
+            <CheckCircle2 className="h-5 w-5" />
+            {t("imReady")}
+          </button>
         </div>
+      )}
+
+      {signal === "READY" && (
+        <p className="flex items-center justify-center gap-2 rounded-xl bg-green-100 p-3 text-center text-sm font-semibold text-green-800">
+          <CheckCircle2 className="h-4 w-4" />
+          {t("presenceReady")}
+        </p>
       )}
 
       {canCancel &&

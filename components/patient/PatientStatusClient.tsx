@@ -3,7 +3,7 @@
 import { TurnAlertBanner, useTurnAlert } from "@/components/patient/TurnAlert";
 import { TicketActions } from "@/components/patient/TicketActions";
 import { FeedbackCard } from "@/components/patient/FeedbackCard";
-import { LanguageSwitcher, useI18n, type MessageKey } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
@@ -151,9 +151,6 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
     <main className="min-h-dvh flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg space-y-6">
         <Card className="p-6">
-          <div className="mb-2 flex justify-end">
-            <LanguageSwitcher />
-          </div>
           <div className="text-center mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
               {patient.fullName}
@@ -283,6 +280,7 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
               patientId={patientId}
               status={patient.status}
               presenceSignal={patient.presenceSignal}
+              isNext={patient.patientsAhead === 0}
               onChanged={() => setReloadKey((key) => key + 1)}
             />
 

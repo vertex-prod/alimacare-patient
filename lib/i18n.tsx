@@ -70,12 +70,10 @@ const en = {
     "Keep this page open to hear alerts. Allow notifications to be alerted when you leave the page.",
 
   // Presence
-  presenceTitle: "Let reception know",
-  imHere: "I'm here",
-  runningLate: "Running late",
-  presenceHere: "Reception knows you are here.",
-  presenceLate: "Reception knows you are running late.",
   presenceFail: "Could not send. Please try again.",
+  imReady: "I'm ready",
+  readyPrompt: "You're next! Tap when you are ready.",
+  presenceReady: "Reception knows you are ready.",
 
   // Cancel
   cancelVisit: "Cancel my visit",
@@ -181,12 +179,10 @@ const fil: Messages = {
   bgOff:
     "Panatilihing bukas ang pahinang ito para marinig ang mga alerto. Payagan ang notifications para maabisuhan kahit umalis ka sa pahina.",
 
-  presenceTitle: "Ipaalam sa reception",
-  imHere: "Nandito na ako",
-  runningLate: "Mahuhuli ako",
-  presenceHere: "Alam na ng reception na nandito ka na.",
-  presenceLate: "Alam na ng reception na mahuhuli ka.",
   presenceFail: "Hindi naipadala. Pakisubukan muli.",
+  imReady: "Handa na ako",
+  readyPrompt: "Ikaw na ang susunod! Pindutin kapag handa ka na.",
+  presenceReady: "Alam na ng reception na handa ka na.",
 
   cancelVisit: "Kanselahin ang bisita ko",
   cancelAsk: "Kakanselahin ang bisitang ito? Mawawala ang pwesto mo sa pila.",
@@ -287,12 +283,10 @@ const ceb: Messages = {
   bgOff:
     "Ayaw isira kini nga panid aron madunggan ang mga alerto. Allow-a ang notifications aron mapahibalo ka bisan mobiya ka sa panid.",
 
-  presenceTitle: "Pahibaloa ang reception",
-  imHere: "Naa na ko",
-  runningLate: "Maulahi ko",
-  presenceHere: "Nahibalo na ang reception nga naa ka na.",
-  presenceLate: "Nahibalo na ang reception nga maulahi ka.",
   presenceFail: "Wala mapadala. Palihog sulayi pag-usab.",
+  imReady: "Andam na ko",
+  readyPrompt: "Ikaw na ang sunod! I-tap kung andam ka na.",
+  presenceReady: "Nahibalo na ang reception nga andam ka na.",
 
   cancelVisit: "Kanselaha ang akong pagbisita",
   cancelAsk:
@@ -394,12 +388,10 @@ const hil: Messages = {
   bgOff:
     "Ayaw sira-a ini nga pahina agud mabatian ang mga alerto. Allow-a ang notifications agud mapahibaluan ka bisan maghalin ka sa pahina.",
 
-  presenceTitle: "Pahibaloa ang reception",
-  imHere: "Yari na ako",
-  runningLate: "Madugay ako",
-  presenceHere: "Nahibalo na ang reception nga yari ka na.",
-  presenceLate: "Nahibalo na ang reception nga madugay ka.",
   presenceFail: "Wala mapadala. Palihog libua liwat.",
+  imReady: "Handa na ako",
+  readyPrompt: "Ikaw na ang masunod! I-tap kon handa ka na.",
+  presenceReady: "Nahibalo na ang reception nga handa ka na.",
 
   cancelVisit: "Kanselaha ang akon pagbisita",
   cancelAsk: "Kanselahon ini nga pagbisita? Mawala ang imo pwesto sa pila.",

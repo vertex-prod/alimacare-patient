@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getPublicClient } from "@/lib/supabase-public";
 import { errorResponse, readJsonBody } from "@/lib/errors";
 
-/** "I'm here" / "running late" signal from the patient's own ticket page. */
+/** "I'm here" / "running late" / "I'm ready" signal from the patient's own ticket page. */
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -11,7 +11,11 @@ export async function POST(
     const { id } = await params;
     const body = (await readJsonBody(request)) as { signal?: unknown };
 
-    if (body.signal !== "ARRIVED" && body.signal !== "RUNNING_LATE") {
+    if (
+      body.signal !== "ARRIVED" &&
+      body.signal !== "RUNNING_LATE" &&
+      body.signal !== "READY"
+    ) {
       return errorResponse(new Error("Invalid signal."), 400);
     }
 

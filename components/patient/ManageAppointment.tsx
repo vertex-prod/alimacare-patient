@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CalendarDays, Clock3, Stethoscope, User } from "lucide-react";
 
 import { Logo } from "@/components/ui/Logo";
-import { LanguageSwitcher, useI18n, type MessageKey } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import type { AppointmentBooking, AppointmentSlot } from "@/lib/types";
 
 function formatDate(date: string) {
@@ -131,7 +131,6 @@ export function ManageAppointment({
             <Logo className="h-10 w-10" />
             <p className="text-lg font-semibold text-gray-900">AlimaCare</p>
           </div>
-          <LanguageSwitcher />
         </header>
 
         <section className="rounded-3xl border border-white/70 bg-white p-5 shadow-xl shadow-slate-200/60 sm:p-7">

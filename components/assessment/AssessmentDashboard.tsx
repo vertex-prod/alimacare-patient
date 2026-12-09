@@ -238,6 +238,7 @@ export function AssessmentDashboard({ mode }: { mode: "admin" | "doctor" }) {
                     <Badge tone={validationTone(a.validation.status)}>{a.validation.status}</Badge>
                     {a.effective.department && <Badge tone="neutral">{a.effective.department}</Badge>}
                     {a.pendingAssignment && <Badge tone="warning">No doctor</Badge>}
+                    {a.patient.presenceSignal === "READY" && <Badge tone="success" dot>Ready</Badge>}
                     {a.patient.presenceSignal === "ARRIVED" && <Badge tone="success">Arrived</Badge>}
                     {a.patient.presenceSignal === "RUNNING_LATE" && <Badge tone="warning">Running late</Badge>}
                     {a.status === "failed" && <Badge tone="muted">AI unavailable</Badge>}

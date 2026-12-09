@@ -101,12 +101,11 @@ Run `database/migrations/010_patient_self_service.sql` **before** deploying this
 version. The staff queue and the alerts read the new columns.
 
 - **"3 people ahead" alert:** push and SMS, sent once per visit.
-- **I'm here / running late:** buttons on the ticket page; staff see a badge.
+- **I'm ready:** when a patient is next, a button on the ticket page; staff see a Ready badge (migration `011`).
 - **Learned wait time:** average real consultation length per department.
 - **Cancel / reschedule:** tickets cancel from the status page; appointments at
   `/appointment/manage` (reference + the booking mobile number).
-- **Languages:** English, Filipino, Cebuano, Hiligaynon (status page and
-  appointment manage page; the intake form is English only).
+- **Languages:** Filipino, Cebuano and Hiligaynon text exists (`lib/i18n.tsx`), but the language picker is hidden, so pages show English.
 - **Feedback:** 1-5 rating after a completed visit, summarised on the staff
   dashboard.
 - **Appointment reminders:** call `GET /api/cron/reminders` every ~15 minutes

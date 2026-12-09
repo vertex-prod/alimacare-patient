@@ -203,4 +203,4 @@ export interface PublicPatient {
   waitIsLearned?: boolean;
 }
 
-export type PresenceSignal = "ARRIVED" | "RUNNING_LATE";
+export type PresenceSignal = "ARRIVED" | "RUNNING_LATE" | "READY";
