@@ -39,7 +39,6 @@ const en = {
   assignedDoctor: "Assigned Doctor",
   completedAt: "Completed At",
   backToRegistration: "Back to Registration",
-  autoRefresh: "This page refreshes automatically every 5 seconds.",
   reviewing: "Reception is reviewing your intake and confirming your lane…",
   proceedToRoom: "Please proceed to Room {room}",
 
@@ -152,7 +151,6 @@ const fil: Messages = {
   assignedDoctor: "Nakatalagang Doktor",
   completedAt: "Natapos Noong",
   backToRegistration: "Bumalik sa Pagpaparehistro",
-  autoRefresh: "Awtomatikong nagre-refresh ang pahinang ito kada 5 segundo.",
   reviewing:
     "Sinusuri ng reception ang iyong impormasyon at kinukumpirma ang iyong lane…",
   proceedToRoom: "Pumunta po sa Silid {room}",
@@ -259,7 +257,6 @@ const ceb: Messages = {
   assignedDoctor: "Gitudlong Doktor",
   completedAt: "Natapos Kanus-a",
   backToRegistration: "Balik sa Registration",
-  autoRefresh: "Awtomatikong mo-refresh kini nga panid matag 5 segundo.",
   reviewing:
     "Gisusi sa reception ang imong impormasyon ug gikumpirma ang imong lane…",
   proceedToRoom: "Palihog adto sa Kwarto {room}",
@@ -367,7 +364,6 @@ const hil: Messages = {
   assignedDoctor: "Gintalana nga Doktor",
   completedAt: "Natapos Sang",
   backToRegistration: "Balik sa Registration",
-  autoRefresh: "Awtomatiko nga mag-refresh ini nga pahina kada 5 segundo.",
   reviewing:
     "Ginasuri sang reception ang imo impormasyon kag ginakumpirma ang imo lane…",
   proceedToRoom: "Palihog lakat sa Kuwarto {room}",

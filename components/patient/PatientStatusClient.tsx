@@ -322,12 +322,6 @@ export function PatientStatusClient({ patientId }: { patientId: string }) {
               {t("backToRegistration")}
             </Button>
           </div>
-
-          {!TERMINAL_STATUSES.includes(patient.status) && (
-            <p className="mt-4 text-center text-xs text-gray-400">
-              {t("autoRefresh")}
-            </p>
-          )}
         </Card>
       </div>
     </main>
